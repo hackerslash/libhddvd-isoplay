@@ -12,7 +12,7 @@ dependency; [isoplay](https://github.com/hackerslash/isoplay) uses it with mpv.
 - **HDi (Advanced Content)** menus, scripts, animations, sounds and games, picture-in-picture and commentary,
   with what discs save kept between sessions
 - **Standard Content** menus, stills, angles and subtitles
-- **AACS-encrypted discs**, given the disc's key in a `KEYDB.cfg`
+- **AACS-encrypted discs**, with keys from `KEYDB.cfg` or the local libaacs cache
 - from an `.iso`, a disc folder, or any image read through a callback
 
 The host plays the byte ranges it is given (MPEG-2 program streams, which FFmpeg decodes) and draws the graphics
@@ -34,8 +34,15 @@ The API is [`include/hddvd.h`](include/hddvd.h); [`examples/play.c`](examples/pl
 Prebuilt libraries for macOS, Windows and Linux are on the [releases](https://github.com/hackerslash/libhddvd-isoplay/releases)
 page. To build, with [Zig](https://ziglang.org) 0.17: `zig build` (`zig build test` for the tests; Linux also needs `libasound2-dev`).
 
+## Encrypted discs
+
 Keys are read from `KEYDB.cfg` where libaacs looks (`~/.config/aacs/`, `~/Library/Preferences/aacs/`,
-`%APPDATA%\aacs\`) or from `hddvd_options_t.keydb`; without one, `hddvd_open` fails and logs the disc ID.
+`%APPDATA%\aacs\`) or from `hddvd_options_t.keydb`. Entries may provide a volume unique key (`V`),
+a media key and volume ID (`M` and `I`), or numbered title keys (`T`).
+
+The library can also reuse libaacs's local `aacs/vuk`, `aacs/mk`, and `aacs/vid` caches. It checks
+volume keys against the disc's title key files before use. Set `AACS_NO_CACHE` to skip those caches.
+If no usable key is found, `hddvd_open` reports the reason, including the disc ID when available.
 
 ## Not supported
 

@@ -3,6 +3,7 @@
 
 test {
     _ = @import("aacs.zig");
+    _ = @import("aacsdisc.zig");
     _ = @import("hli.zig");
     _ = @import("spu.zig");
     _ = @import("udf.zig");

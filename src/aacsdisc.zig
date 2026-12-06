@@ -1,7 +1,6 @@
 //! The AACS keys of a disc (the disc-side half of aacs.zig): the AACS folder (found by content: the first
-//! root folder holding MKBROM.AACS, the *_BAK mirrors behind), its title key files, and the volume unique
-//! key (VUK) of each, looked up by disc ID in a KEYDB.cfg (libaacs's syntax and locations, or
-//! --hddvd-keydb=<file>). The keys go to `vfs.Fs.setKeys`, which decrypts from then on.
+//! root folder holding MKBROM.AACS, the *_BAK mirrors behind) and its title key files. Keys come from
+//! KEYDB.cfg or the libaacs cache, and go to `vfs.Fs.setKeys`, which decrypts from then on.
 //!
 //! A disc without an AACS folder, or a decrypted copy that kept one, plays as it is. An encrypted disc
 //! whose keys cannot be found is reported to the user (`report`), and does not open.
@@ -57,6 +56,9 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
     if (text) |t| log(obj, sys.MSG_DBG, @src(), "AACS: the key database has %u disc entries", .{@as(c_uint, @intCast(aacs.countDb(t)))});
 
     var keys: aacs.Keys = .{};
+    const cache_dir = cacheDirectory();
+    defer if (cache_dir) |dir_path| gpa.free(dir_path);
+    const reference_vuk = firstPlaylistVuk(fs, dir, names, text orelse "", cache_dir);
     var missing: ?Missing = switch (db) {
         .text => null,
         .none => .no_keydb,
@@ -72,12 +74,13 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
         const tkf_bytes: *const [aacs.tkf_len]u8 = bytes[0..aacs.tkf_len];
 
         const id = aacs.discId(bytes);
-        const vuk = aacs.findVuk(text orelse continue, id) orelse {
-            if (missing == null) missing = .{ .unknown_disc = id };
-            continue;
-        };
-        const tkf = aacs.parseTkf(tkf_bytes, vuk) catch |err| {
-            if (err == error.BadMac) missing = .{ .wrong_key = id };
+        const db_keys = aacs.findDbKeys(text orelse "", id);
+        const tkf = resolveTitleKeys(tkf_bytes, db_keys, cache_dir, id, reference_vuk) orelse {
+            if (db_keys.vuk != null or (db_keys.media_key != null and db_keys.volume_id != null)) {
+                missing = .{ .wrong_key = id };
+            } else if (missing == null) {
+                missing = .{ .unknown_disc = id };
+            }
             continue;
         };
         _ = keys.add(tkf, std.mem.sliceTo(tkf_bytes[0x10..][0..12], 0));
@@ -94,6 +97,77 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
         return .none;
     }
     return .{ .missing = missing orelse .no_keydb };
+}
+
+fn firstPlaylistVuk(fs: *vfs.Fs, dir: []const u8, names: []const []const u8, db_text: []const u8, cache_dir: ?[]const u8) ?[16]u8 {
+    // libaacs caches the VUK under VTKF000.AACS's ID, even on a disc with multiple playlists.
+    for (names) |name| {
+        if (!std.ascii.eqlIgnoreCase(name, "VTKF000.AACS")) continue;
+        const rel = std.fmt.allocPrint(gpa, "{s}/{s}", .{ dir, name }) catch return null;
+        defer gpa.free(rel);
+        const bytes = (fs.readFile(gpa, rel) catch null) orelse return null;
+        defer gpa.free(bytes);
+        if (bytes.len != aacs.tkf_len) return null;
+        const id = aacs.discId(bytes);
+        const entry = authenticatedKeys(bytes[0..aacs.tkf_len], aacs.findDbKeys(db_text, id), cache_dir, id) orelse return null;
+        return entry.vuk;
+    }
+    return null;
+}
+
+const AuthenticatedKeys = struct { vuk: [16]u8, keys: aacs.Tkf };
+
+fn authenticatedKeys(tkf: *const [aacs.tkf_len]u8, db: aacs.DbKeys, cache_dir: ?[]const u8, id: [20]u8) ?AuthenticatedKeys {
+    if (!std.mem.eql(u8, tkf[0..12], "DVD_HD_V_TKF")) return null;
+    if (db.vuk) |vuk| {
+        if (aacs.parseTkf(tkf, vuk)) |keys| return .{ .vuk = vuk, .keys = keys } else |_| {}
+    }
+    if (cachedKey(cache_dir, "vuk", id)) |vuk| {
+        if (aacs.parseTkf(tkf, vuk)) |keys| return .{ .vuk = vuk, .keys = keys } else |_| {}
+    }
+    if (db.media_key orelse cachedKey(cache_dir, "mk", id)) |media_key| {
+        if (db.volume_id orelse cachedKey(cache_dir, "vid", id)) |volume_id| {
+            const vuk = aacs.aesG(media_key, volume_id);
+            if (aacs.parseTkf(tkf, vuk)) |keys| return .{ .vuk = vuk, .keys = keys } else |_| {}
+        }
+    }
+    return null;
+}
+
+fn resolveTitleKeys(tkf: *const [aacs.tkf_len]u8, db: aacs.DbKeys, cache_dir: ?[]const u8, id: [20]u8, reference_vuk: ?[16]u8) ?aacs.Tkf {
+    if (!std.mem.eql(u8, tkf[0..12], "DVD_HD_V_TKF")) return null;
+    if (authenticatedKeys(tkf, db, cache_dir, id)) |entry| return entry.keys;
+    if (reference_vuk) |vuk| {
+        if (aacs.parseTkf(tkf, vuk)) |keys| return keys else |_| {}
+    }
+    return if (db.title_keys.used != 0) db.title_keys else null;
+}
+
+fn cacheDirectory() ?[]u8 {
+    if (sys.env("AACS_NO_CACHE")) |value| {
+        gpa.free(value);
+        return null;
+    }
+    if (builtin.os.tag == .windows) return sys.env("APPDATA");
+    if (builtin.os.tag != .macos) {
+        if (sys.env("XDG_CACHE_HOME")) |path| {
+            if (path.len != 0) return path;
+            gpa.free(path);
+        }
+    }
+    const home = sys.env("HOME") orelse return null;
+    defer gpa.free(home);
+    const suffix = if (builtin.os.tag == .macos) "/Library/Caches" else "/.cache";
+    return std.fmt.allocPrint(gpa, "{s}{s}", .{ home, suffix }) catch null;
+}
+
+fn cachedKey(cache_dir: ?[]const u8, key_type: []const u8, id: [20]u8) ?[16]u8 {
+    const hex = std.fmt.bytesToHex(id, .lower);
+    const path = std.fs.path.join(gpa, &.{ cache_dir orelse return null, "aacs", key_type, &hex }) catch return null;
+    defer gpa.free(path);
+    const text = readPath(path, 64) orelse return null;
+    defer gpa.free(text);
+    return aacs.hexKey(std.mem.trim(u8, text, " \t\r\n"));
 }
 
 /// The AACS folder: the first root folder holding MKBROM.AACS, preferring those not named *_BAK.
@@ -199,10 +273,12 @@ fn idHex(buf: *[40]u8, id: *const [20]u8) []const u8 {
 const default_paths: []const struct { env: []const u8, rel: []const u8 } = switch (builtin.os.tag) {
     .windows => &.{.{ .env = "APPDATA", .rel = "\\aacs\\KEYDB.cfg" }},
     .macos => &.{
+        .{ .env = "AACS_HOME", .rel = "/aacs/KEYDB.cfg" },
         .{ .env = "HOME", .rel = "/Library/Preferences/aacs/KEYDB.cfg" },
         .{ .env = "HOME", .rel = "/.config/aacs/KEYDB.cfg" },
     },
     else => &.{
+        .{ .env = "AACS_HOME", .rel = "/aacs/KEYDB.cfg" },
         .{ .env = "XDG_CONFIG_HOME", .rel = "/aacs/KEYDB.cfg" },
         .{ .env = "HOME", .rel = "/.config/aacs/KEYDB.cfg" },
     },
@@ -221,7 +297,7 @@ const DbText = union(enum) { text: []u8, none, unreadable };
 /// exists.
 fn loadDbText(obj: *const sys.Ctx) DbText {
     if (obj.keydb) |s| {
-        if (readPath(s)) |t| {
+        if (readPath(s, 64 << 20)) |t| {
             log(obj, sys.MSG_DBG, @src(), "AACS: key database %.*s", .{ @as(c_int, @intCast(s.len)), s.ptr });
             return .{ .text = t };
         }
@@ -231,9 +307,10 @@ fn loadDbText(obj: *const sys.Ctx) DbText {
     for (default_paths) |d| {
         const base = sys.env(d.env) orelse continue;
         defer gpa.free(base);
+        if (base.len == 0) continue;
         const path = std.fmt.allocPrintSentinel(gpa, "{s}{s}", .{ base, d.rel }, 0) catch return .none;
         defer gpa.free(path);
-        if (readPath(path)) |t| {
+        if (readPath(path, 64 << 20)) |t| {
             log(obj, sys.MSG_DBG, @src(), "AACS: key database %s", .{path.ptr});
             return .{ .text = t };
         }
@@ -244,7 +321,46 @@ fn loadDbText(obj: *const sys.Ctx) DbText {
 
 /// Reads a local file straight from the OS. Not through VLC: a stream would run VLC's stream filters and
 /// playlist probes over it. Zig's own file API uses no C runtime, so nothing crosses VLC's on Windows.
-fn readPath(path: []const u8) ?[]u8 {
+fn readPath(path: []const u8, limit: usize) ?[]u8 {
     var t: std.Io.Threaded = .init_single_threaded;
-    return std.Io.Dir.cwd().readFileAlloc(t.io(), path, gpa, .limited(64 << 20)) catch null;
+    return std.Io.Dir.cwd().readFileAlloc(t.io(), path, gpa, .limited(limit)) catch null;
+}
+
+test "HD DVD resolves cached VUKs, media key and volume ID pairs, and direct title keys" {
+    const media_key: [16]u8 = @splat(0x12);
+    const volume_id: [16]u8 = @splat(0x34);
+    const title_key: [16]u8 = @splat(0x56);
+    const vuk = aacs.aesG(media_key, volume_id);
+    var tkf: [aacs.tkf_len]u8 = @splat(0);
+    @memcpy(tkf[0..12], "DVD_HD_V_TKF");
+    tkf[0x80] = 0x80;
+    std.crypto.core.aes.Aes128.initEnc(vuk).encrypt(tkf[0x84..0x94], &title_key);
+    std.crypto.auth.cmac.CmacAes128.create(tkf[0x9a0..][0..16], tkf[0..0x9a0], &vuk);
+    const id = aacs.discId(&tkf);
+
+    const derived = resolveTitleKeys(&tkf, .{ .media_key = media_key, .volume_id = volume_id }, null, id, null).?;
+    try std.testing.expectEqual(title_key, derived.kt(1).?);
+    const reused = resolveTitleKeys(&tkf, .{}, null, id, vuk).?;
+    try std.testing.expectEqual(title_key, reused.kt(1).?);
+    try std.testing.expect(resolveTitleKeys(&tkf, .{}, null, id, @splat(0)) == null);
+
+    var dir = std.testing.tmpDir(.{});
+    defer dir.cleanup();
+    const cache = try std.fs.path.join(gpa, &.{ ".zig-cache", "tmp", &dir.sub_path });
+    defer gpa.free(cache);
+    try dir.dir.createDirPath(std.testing.io, "aacs/vuk");
+    const filename = std.fmt.bytesToHex(id, .lower);
+    const path = try std.fs.path.join(gpa, &.{ "aacs", "vuk", &filename });
+    defer gpa.free(path);
+    const vuk_hex = std.fmt.bytesToHex(vuk, .lower);
+    try dir.dir.writeFile(std.testing.io, .{ .sub_path = path, .data = &vuk_hex });
+    const cached = resolveTitleKeys(&tkf, .{ .vuk = @splat(0) }, cache, id, null).?;
+    try std.testing.expectEqual(title_key, cached.kt(1).?);
+
+    var db: aacs.DbKeys = .{};
+    db.title_keys.slots[3] = title_key;
+    db.title_keys.used = 1;
+    const direct = resolveTitleKeys(&tkf, db, null, id, null).?;
+    try std.testing.expectEqual(title_key, direct.kt(3).?);
+    try std.testing.expectEqual(@as(u16, 1), direct.used);
 }
