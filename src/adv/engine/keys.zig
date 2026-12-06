@@ -84,6 +84,7 @@ pub const right_down: Key = 0x2C;
 pub const play: Key = 0xFA;
 pub const pause: Key = 0xB3;
 pub const ff: Key = 0xC1;
+pub const fr: Key = 0xC2;
 pub const sf: Key = 0xC3;
 pub const step_next: Key = 0xC5;
 pub const step_prev: Key = 0xC6;

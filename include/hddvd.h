@@ -130,7 +130,7 @@ void hddvd_set_volume(hddvd_t *h, float volume, int muted);  /* for menu sounds;
 void hddvd_select(hddvd_t *h, int kind, int stream);  /* HDDVD_OUT_AUDIO/SUBTITLE/ANGLE, a stream from hddvd_tracks; 0: subtitles off */
 void hddvd_key(hddvd_t *h, int vk);             /* Annex V virtual key code */
 void hddvd_mouse(hddvd_t *h, int kind, int x, int y);  /* aperture pixels; kind 0 move, 1 down, 2 up */
-void hddvd_seek(hddvd_t *h, uint64_t frames);
+void hddvd_seek(hddvd_t *h, uint64_t frames);   /* user time search; Advanced Content may veto through FF/FR */
 int64_t hddvd_chapter_begin(hddvd_t *h, int n);  /* frames, or -1 */
 void hddvd_play_title(hddvd_t *h, int n, uint64_t frames);
 
