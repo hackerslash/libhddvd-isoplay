@@ -53,7 +53,6 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
         else => null,
     };
     defer if (text) |t| gpa.free(t);
-    if (text) |t| log(obj, sys.MSG_DBG, @src(), "AACS: the key database has %u disc entries", .{@as(c_uint, @intCast(aacs.countDb(t)))});
 
     var keys: aacs.Keys = .{};
     const cache_dir = cacheDirectory();
@@ -125,8 +124,12 @@ fn authenticatedKeys(tkf: *const [aacs.tkf_len]u8, db: aacs.DbKeys, cache_dir: ?
     if (cachedKey(cache_dir, "vuk", id)) |vuk| {
         if (aacs.parseTkf(tkf, vuk)) |keys| return .{ .vuk = vuk, .keys = keys } else |_| {}
     }
-    if (db.media_key orelse cachedKey(cache_dir, "mk", id)) |media_key| {
-        if (db.volume_id orelse cachedKey(cache_dir, "vid", id)) |volume_id| {
+    const media_keys = [_]?[16]u8{ db.media_key, cachedKey(cache_dir, "mk", id) };
+    const volume_ids = [_]?[16]u8{ db.volume_id, cachedKey(cache_dir, "vid", id) };
+    for (media_keys) |candidate_key| {
+        const media_key = candidate_key orelse continue;
+        for (volume_ids) |candidate_id| {
+            const volume_id = candidate_id orelse continue;
             const vuk = aacs.aesG(media_key, volume_id);
             if (aacs.parseTkf(tkf, vuk)) |keys| return .{ .vuk = vuk, .keys = keys } else |_| {}
         }
@@ -301,7 +304,7 @@ fn loadDbText(obj: *const sys.Ctx) DbText {
             log(obj, sys.MSG_DBG, @src(), "AACS: key database %.*s", .{ @as(c_int, @intCast(s.len)), s.ptr });
             return .{ .text = t };
         }
-        log(obj, sys.MSG_ERR, @src(), "AACS: cannot read the key database %.*s", .{ @as(c_int, @intCast(s.len)), s.ptr });
+        log(obj, sys.MSG_DBG, @src(), "AACS: cannot read the key database %.*s", .{ @as(c_int, @intCast(s.len)), s.ptr });
         return .unreadable;
     }
     for (default_paths) |d| {
@@ -356,6 +359,15 @@ test "HD DVD resolves cached VUKs, media key and volume ID pairs, and direct tit
     try dir.dir.writeFile(std.testing.io, .{ .sub_path = path, .data = &vuk_hex });
     const cached = resolveTitleKeys(&tkf, .{ .vuk = @splat(0) }, cache, id, null).?;
     try std.testing.expectEqual(title_key, cached.kt(1).?);
+
+    try dir.dir.deleteFile(std.testing.io, path);
+    try dir.dir.createDirPath(std.testing.io, "aacs/vid");
+    const vid_path = try std.fs.path.join(gpa, &.{ "aacs", "vid", &filename });
+    defer gpa.free(vid_path);
+    const vid_hex = std.fmt.bytesToHex(volume_id, .lower);
+    try dir.dir.writeFile(std.testing.io, .{ .sub_path = vid_path, .data = &vid_hex });
+    const mixed = resolveTitleKeys(&tkf, .{ .media_key = media_key, .volume_id = @splat(0) }, cache, id, null).?;
+    try std.testing.expectEqual(title_key, mixed.kt(1).?);
 
     var db: aacs.DbKeys = .{};
     db.title_keys.slots[3] = title_key;

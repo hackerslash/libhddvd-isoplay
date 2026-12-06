@@ -83,10 +83,6 @@ pub const DbKeys = struct {
     media_key: ?[16]u8 = null,
     volume_id: ?[16]u8 = null,
     title_keys: Tkf = .{},
-
-    fn usable(keys: *const DbKeys) bool {
-        return keys.vuk != null or (keys.media_key != null and keys.volume_id != null) or keys.title_keys.used != 0;
-    }
 };
 
 /// A database entry can span several lines joined with a backslash.
@@ -122,18 +118,6 @@ pub fn findDbKeys(text: []const u8, id: [20]u8) DbKeys {
     return keys;
 }
 
-pub fn countDb(text: []const u8) usize {
-    var n: usize = 0;
-    var lines: DbLines = .{ .rest = text };
-    while (lines.next()) |line| {
-        const entry = dbEntry(line) orelse continue;
-        var keys: DbKeys = .{};
-        parseDbFields(entry.fields, &keys);
-        if (keys.usable()) n += 1;
-    }
-    return n;
-}
-
 /// The disc ID: SHA-1 of the whole title key file (`VTKF.AACS`, `VTKF000.AACS`, … as read from the disc).
 pub fn discId(tkf_file: []const u8) [20]u8 {
     var id: [20]u8 = undefined;
@@ -156,7 +140,8 @@ pub fn hexId(s: []const u8) ?[20]u8 {
 }
 
 fn dbEntry(raw: []const u8) ?struct { id: [20]u8, fields: []const u8 } {
-    const line = std.mem.trim(u8, raw, " \t\r\n");
+    const record = if (std.mem.startsWith(u8, raw, "\xef\xbb\xbf")) raw[3..] else raw;
+    const line = std.mem.trim(u8, record, " \t\r\n");
     if (line.len == 0 or line[0] == '#' or line[0] == ';') return null;
     const eq = std.mem.findScalar(u8, line, '=') orelse return null;
     const id = hexId(unhex(std.mem.trim(u8, line[0..eq], " \t"))) orelse return null;
@@ -168,11 +153,15 @@ fn dbEntry(raw: []const u8) ?struct { id: [20]u8, fields: []const u8 } {
 fn parseDbFields(fields: []const u8, keys: *DbKeys) void {
     const ws = " \t\r\n\\";
     var tokens = std.mem.splitScalar(u8, fields, '|');
-    var title_keys = false;
+    var tag: u8 = 0;
     while (tokens.next()) |raw| {
         const field = std.mem.trim(u8, raw, ws);
-        if (title_keys and std.mem.findScalar(u8, field, '-') != null) {
-            const dash = std.mem.findScalar(u8, field, '-').?;
+        if (field.len == 1) {
+            tag = field[0];
+            continue;
+        }
+        if (tag == 'T') {
+            const dash = std.mem.findScalar(u8, field, '-') orelse continue;
             const index = std.fmt.parseInt(u16, std.mem.trim(u8, field[0..dash], ws), 10) catch continue;
             if (index == 0 or index > tkf_slots or keys.title_keys.slots[index] != null) continue;
             const key = hexKey(unhex(std.mem.trim(u8, field[dash + 1 ..], ws))) orelse continue;
@@ -180,11 +169,14 @@ fn parseDbFields(fields: []const u8, keys: *DbKeys) void {
             keys.title_keys.used += 1;
             continue;
         }
-        title_keys = std.mem.eql(u8, field, "T");
-        if (title_keys) continue;
-        const value = std.mem.trim(u8, tokens.next() orelse break, ws);
-        const dest = if (std.mem.eql(u8, field, "V")) &keys.vuk else if (std.mem.eql(u8, field, "M")) &keys.media_key else if (std.mem.eql(u8, field, "I")) &keys.volume_id else continue;
-        if (dest.* == null) dest.* = hexKey(unhex(value));
+        const dest = switch (tag) {
+            'V' => &keys.vuk,
+            'M' => &keys.media_key,
+            'I' => &keys.volume_id,
+            else => continue,
+        };
+        if (dest.* == null) dest.* = hexKey(unhex(field));
+        tag = 0;
     }
 }
 
@@ -734,7 +726,6 @@ test "KEYDB.cfg" {
         \\; FindVUK's layout: 0x prefixes, M/I/U fields and a comment
         \\0xABABABABABABABABABABABABABABABABABABABAB = Movie 6 (Movie 6) | D | 2008-01-01 | M | 0x00000000000000000000000000000000 | I | 0x00000000000000000000000000000000 | V | 0x99998888777766665555444433332222 ; MKBv3 (HDDVD)
     ;
-    try testing.expectEqual(@as(usize, 5), countDb(text));
     try testing.expectEqualSlices(
         u8,
         &hexKey("99998888777766665555444433332222").?,
@@ -762,7 +753,7 @@ test "KEYDB.cfg" {
 test "KEYDB media key, volume ID and numbered title keys" {
     const id = hexId("ABABABABABABABABABABABABABABABABABABABAB").?;
     const text =
-        "0xABABABABABABABABABABABABABABABABABABABAB = Synthetic; Subtitle | M | 0x01010101010101010101010101010101 \\\r\n" ++
+        "\xef\xbb\xbf0xABABABABABABABABABABABABABABABABABABABAB = Synthetic; Subtitle | U | 1-0xaaaa | 2-0xbbbb | M | 0x01010101010101010101010101010101 \\\r\n" ++
         " | I | 0x02020202020202020202020202020202 | T | 1-0x03030303030303030303030303030303 \\\n" ++
         " | 64 - 0x04040404040404040404040404040404 | 65-0x00000000000000000000000000000000\n" ++
         "0xCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCD = Other | T | 5-0x05050505050505050505050505050505\n";
@@ -772,7 +763,6 @@ test "KEYDB media key, volume ID and numbered title keys" {
     try testing.expectEqual(@as(?[16]u8, @splat(3)), keys.title_keys.kt(1));
     try testing.expectEqual(@as(?[16]u8, @splat(4)), keys.title_keys.kt(64));
     try testing.expectEqual(@as(u16, 2), keys.title_keys.used);
-    try testing.expectEqual(@as(usize, 2), countDb(text));
 }
 
 /// A synthetic video title key file: the given 1-based slots hold title keys `kts[s]` under `vuk`, and
