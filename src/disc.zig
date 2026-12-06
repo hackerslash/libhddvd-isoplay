@@ -96,7 +96,8 @@ pub const Disc = union(enum) {
 
     pub fn seek(d: Disc, t: u64) void {
         switch (d) {
-            inline else => |s| s.seek(t),
+            .adv => |s| s.userSeek(t),
+            .std => |s| s.seek(t),
         }
     }
 
