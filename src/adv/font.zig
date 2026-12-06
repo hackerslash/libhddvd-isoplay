@@ -190,6 +190,10 @@ pub fn mask(cv: raster.Canvas, clip: raster.Rect, x: i32, y: i32, w: u32, h: u32
 /// A TrueType font for tests: 1000 units per em, ascender 800, descender -200; 'A' is a 500×700 square
 /// (advance 600), the space is empty (advance 250), everything else is .notdef (empty, advance 500).
 pub fn testFont(gpa: std.mem.Allocator) ![]u8 {
+    return testFontWithLineGap(gpa, 0);
+}
+
+pub fn testFontWithLineGap(gpa: std.mem.Allocator, line_gap: i16) ![]u8 {
     var tables: [7]struct { tag: *const [4]u8, data: std.ArrayList(u8) } = .{
         .{ .tag = "cmap", .data = .empty }, .{ .tag = "glyf", .data = .empty }, .{ .tag = "head", .data = .empty },
         .{ .tag = "hhea", .data = .empty }, .{ .tag = "hmtx", .data = .empty }, .{ .tag = "loca", .data = .empty },
@@ -262,7 +266,7 @@ pub fn testFont(gpa: std.mem.Allocator) ![]u8 {
     {
         const l = &tables[3].data;
         try W.u32be(l, gpa, 0x00010000);
-        for ([_]i16{ 800, -200, 0 }) |v| try W.i16be(l, gpa, v);
+        for ([_]i16{ 800, -200, line_gap }) |v| try W.i16be(l, gpa, v);
         try W.u16be(l, gpa, 600);
         try l.appendNTimes(gpa, 0, 22);
         try W.u16be(l, gpa, 3);
