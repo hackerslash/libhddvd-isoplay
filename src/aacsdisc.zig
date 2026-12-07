@@ -20,8 +20,8 @@ const help_url = "https://github.com/hackerslash/libhddvd-isoplay#encrypted-disc
 
 /// Why an encrypted disc has no keys.
 pub const Missing = union(enum) {
-    /// No KEYDB.cfg was found.
-    no_keydb,
+    /// No KEYDB.cfg was found; the disc ID of its first title key file, if it has one.
+    no_keydb: ?[20]u8,
     /// The KEYDB.cfg set in the preferences (--hddvd-keydb) cannot be read.
     unreadable_keydb,
     /// The database has no entry for the disc (its first title key file's disc ID).
@@ -60,7 +60,7 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
     const reference_vuk = firstPlaylistVuk(fs, dir, names, text orelse "", cache_dir);
     var missing: ?Missing = switch (db) {
         .text => null,
-        .none => .no_keydb,
+        .none => .{ .no_keydb = null },
         .unreadable => .unreadable_keydb,
     };
     for (names) |name| {
@@ -79,6 +79,8 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
                 missing = .{ .wrong_key = id };
             } else if (missing == null) {
                 missing = .{ .unknown_disc = id };
+            } else if (missing.? == .no_keydb and missing.?.no_keydb == null) {
+                missing = .{ .no_keydb = id };
             }
             continue;
         };
@@ -87,7 +89,7 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
 
     if (keys.n > 0) {
         log(obj, sys.MSG_INFO, @src(), "AACS: %u title key file(s) known", .{@as(c_uint, @intCast(keys.n))});
-        const k = gpa.create(aacs.Keys) catch return .{ .missing = .no_keydb };
+        const k = gpa.create(aacs.Keys) catch return .{ .missing = .{ .no_keydb = null } };
         k.* = keys;
         return .{ .keys = k };
     }
@@ -95,7 +97,7 @@ pub fn load(obj: *const sys.Ctx, fs: *vfs.Fs) Result {
         log(obj, sys.MSG_DBG, @src(), "AACS: the content is not encrypted (a decrypted copy)", .{});
         return .none;
     }
-    return .{ .missing = missing orelse .no_keydb };
+    return .{ .missing = missing orelse .{ .no_keydb = null } };
 }
 
 fn firstPlaylistVuk(fs: *vfs.Fs, dir: []const u8, names: []const []const u8, db_text: []const u8, cache_dir: ?[]const u8) ?[16]u8 {
@@ -229,13 +231,19 @@ pub fn report(obj: *const sys.Ctx, why: Missing) void {
     var buf: [1024]u8 = undefined;
     var hex: [40]u8 = undefined;
     const text = switch (why) {
-        .no_keydb => std.fmt.bufPrintSentinel(&buf,
-            \\This HD DVD is encrypted (AACS). Playing it needs a key database, KEYDB.cfg, with the disc's key, and none was found.
+        .no_keydb => |id| std.fmt.bufPrintSentinel(&buf,
+            \\This HD DVD is encrypted (AACS). Playing it needs a key database, KEYDB.cfg, with the disc's key, and none was found{s}{s}{s}.
             \\
             \\Put KEYDB.cfg in {s}, or set its path in the player's settings.
             \\
             \\See {s}
-        , .{ default_hint, help_url }, 0),
+        , .{
+            if (id != null) " (disc ID " else "",
+            if (id) |d| idHex(&hex, &d) else "",
+            if (id != null) ")" else "",
+            default_hint,
+            help_url,
+        }, 0),
         .unreadable_keydb => std.fmt.bufPrintSentinel(&buf,
             \\This HD DVD is encrypted (AACS). Playing it needs a key database, KEYDB.cfg, with the disc's key, and the one set in the settings cannot be read.
             \\
