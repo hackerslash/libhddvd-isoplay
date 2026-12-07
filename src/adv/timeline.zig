@@ -55,6 +55,25 @@ pub fn nextTitle(pl: *const xpl.Playlist, index: ?usize) ?usize {
     return pl.titleById(on_end);
 }
 
+/// The longest title, the film on most discs: what plays with no menus.
+pub fn longestTitle(pl: *const xpl.Playlist) ?usize {
+    var best: ?usize = null;
+    for (pl.titles, 0..) |title, i| {
+        if (best == null or title.duration > pl.titles[best.?].duration) best = i;
+    }
+    return best;
+}
+
+test "longestTitle picks the feature over a trailer played first" {
+    var titles = [_]xpl.Title{
+        .{ .id = "trailer", .number = 1, .duration = 4812 },
+        .{ .id = "menu", .number = 2, .duration = 2662 },
+        .{ .id = "feature", .number = 3, .duration = 400000 },
+    };
+    try std.testing.expectEqual(@as(?usize, 2), longestTitle(&.{ .arena = undefined, .titles = &titles }));
+    try std.testing.expectEqual(@as(?usize, null), longestTitle(&.{ .arena = undefined }));
+}
+
 /// Sectors of the EVOB to read for title times [from, to) of a span: from the EVOBU containing `from` to the
 /// end of the EVOBU containing the last frame before `to`.
 pub fn sectorRange(m: *const tmap.Tmapi, s: Span, from: u64, to: u64) struct { first: u64, end: u64 } {

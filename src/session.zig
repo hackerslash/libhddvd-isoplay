@@ -158,7 +158,7 @@ pub const Session = struct {
     res_tick: i64 = 0,
     out: std.ArrayList(Out) = .empty,
 
-    /// Takes `fs` (see `openFs`). `menus` false: no applications run, and title 1 plays at once.
+    /// Takes `fs` (see `openFs`). `menus` false: no applications run, and the longest title plays at once.
     pub fn open(ctx: sys.Ctx, fs: *vfs.Fs, menus: bool) !*Session {
         const s = try gpa.create(Session);
         errdefer gpa.destroy(s);
@@ -182,7 +182,7 @@ pub const Session = struct {
         s.eng = .init(gpa, s.pl.aperture_w, s.pl.aperture_h, s.pl.tick_base);
         s.frame = try planes.Frame.create(gpa, s.pl.aperture_w, s.pl.aperture_h);
         if (!menus) {
-            if (timeline.nextTitle(&s.pl, null)) |t| s.startTitle(t, 0) else s.stopped = true;
+            if (timeline.longestTitle(&s.pl)) |t| s.startTitle(t, 0) else s.stopped = true;
             return s;
         }
         try s.startApps(null);
