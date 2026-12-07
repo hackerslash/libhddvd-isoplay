@@ -59,7 +59,7 @@ pub fn build(b: *std.Build) void {
     const capi = b.addLibrary(.{
         .name = "hddvd-isoplay",
         .linkage = .dynamic,
-        .version = .{ .major = 0, .minor = 3, .patch = 3 },
+        .version = .{ .major = 0, .minor = 3, .patch = 4 },
         .root_module = coreModule(b, "src/capi.zig", target, optimize, stb_c, stb_dir, qjs, alsa_include),
     });
     capi.root_module.strip = strip;
