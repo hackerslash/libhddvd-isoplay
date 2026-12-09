@@ -1,6 +1,6 @@
 .{
     .name = .libhddvd,
-    .version = "0.3.4",
+    .version = "0.3.5",
     .fingerprint = 0xd81689ef2bf536e5,
     .minimum_zig_version = "0.17.0",
     .dependencies = .{

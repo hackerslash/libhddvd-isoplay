@@ -22,7 +22,7 @@ extern "C" {
 
 #define HDDVD_VERSION_MAJOR 0
 #define HDDVD_VERSION_MINOR 3
-#define HDDVD_VERSION_PATCH 4
+#define HDDVD_VERSION_PATCH 5
 
 #define HDDVD_LOG_INFO 0
 #define HDDVD_LOG_ERR  1
