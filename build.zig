@@ -120,12 +120,13 @@ fn addStb(b: *std.Build, m: *std.Build.Module, stb_dir: std.Build.LazyPath) void
 }
 
 /// RtAudio (build.zig.zon) and src/fx_glue.cpp: an audio output for effect sounds while VLC is paused
-/// (adv/fxout.zig), on CoreAudio, WASAPI or ALSA.
+/// (adv/fxout.zig), on CoreAudio, DirectSound or ALSA. DirectSound, not WASAPI: RtAudio's WASAPI resamples
+/// through Media Foundation, which Windows N editions lack, and the DLL would then not load at all.
 fn addRtAudio(b: *std.Build, m: *std.Build.Module, target: std.Build.ResolvedTarget, alsa_include: ?[]const u8) void {
     const dir = b.dependency("rtaudio", .{}).path("");
     const api: []const u8 = switch (target.result.os.tag) {
         .macos => "-D__MACOSX_CORE__",
-        .windows => "-D__WINDOWS_WASAPI__",
+        .windows => "-D__WINDOWS_DS__",
         else => "-D__LINUX_ALSA__",
     };
     const flags: []const []const u8 = &.{ "-std=c++17", "-fno-sanitize=undefined", "-fvisibility=hidden", "-w", api };
@@ -138,7 +139,7 @@ fn addRtAudio(b: *std.Build, m: *std.Build.Module, target: std.Build.ResolvedTar
             m.linkFramework("CoreAudio", .{});
             m.linkFramework("CoreFoundation", .{});
         },
-        .windows => for ([_][]const u8{ "ole32", "ksuser", "mfplat", "mfuuid", "wmcodecdspuuid", "winmm" }) |l| m.linkSystemLibrary(l, .{}),
+        .windows => for ([_][]const u8{ "ole32", "dsound", "winmm" }) |l| m.linkSystemLibrary(l, .{}),
         else => {
             if (alsa_include) |d| m.addSystemIncludePath(.{ .cwd_relative = d });
             m.linkSystemLibrary("asound", .{});
