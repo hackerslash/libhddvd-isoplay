@@ -152,6 +152,8 @@ pub const Layout = struct {
     pending: bool = false,
     /// The change in progress: done at this application tick.
     done_at: ?u64 = null,
+    /// Reads of `changing` in this tick while a change is in progress (see `L.changing`).
+    spins: u32 = 0,
     target: ?Target = null,
 
     pub const Target = struct { x: i32, y: i32, scale: ?[2]u8, crop: [4]u32 };
@@ -1510,7 +1512,15 @@ fn layoutOf(s: *Script, main: bool) *Layout {
 fn L(comptime main: bool) type {
     return struct {
         fn changing(s: *Script) bool {
-            return layoutOf(s, main).changing;
+            const lay = layoutOf(s, main);
+            // Discs busy-wait on `changing` (TMNT's zoom: `while (video.changing && playing) {}`), as players
+            // that change layouts on another thread allow; here the tick that ends the change can't come until
+            // the script returns, so a script still reading it after this many reads in one tick gets it ended.
+            if (lay.changing) {
+                lay.spins += 1;
+                if (lay.spins >= 10_000) finishLayout(lay);
+            }
+            return lay.changing;
         }
         fn x(s: *Script) i32 {
             return layoutOf(s, main).x;
@@ -1582,12 +1592,14 @@ fn finishLayout(lay: *Layout) void {
     lay.pending = false;
     lay.target = null;
     lay.done_at = null;
+    lay.spins = 0;
 }
 
 /// Layout changes in progress end at their tick (a change made while paused waits for playback).
 pub fn advanceLayouts(w: *World) void {
     const playing = w.model.play_state == PlayState.play;
     for ([_]*Layout{ &w.model.main, &w.model.sub }) |lay| {
+        lay.spins = 0;
         if (lay.pending) {
             if (playing) finishLayout(lay);
             continue;
@@ -2714,6 +2726,8 @@ test "the Player API on a title" {
         \\assertEq(evTime, "00:00:00:20", "a scheduled event's own time"); assertEq(gotKey, "13:U+000D");
         \\assertEq(fx, Player.FINISHED); assert(!Player.audio.effect.playing); assert(!Player.video.sub.changing); assertEq(Player.video.sub.x, 10);
         \\assertEq(log.slice(8).join(","), "audio_track:1>2,audio_track:2>1");
+        \\Player.video.sub.changeLayout(20, 20, Player.createVideoScale(1, 2), 0, 0, 960, 540, "00:00:00:30");
+        \\while (Player.video.sub.changing) {} assertEq(Player.video.sub.x, 20, "a script spinning on changing gets the change");
         \\Player.playlist.pause();
     , "player2.js");
     // A pause and a play in the same tick change nothing; across ticks, each is a play_state event.
