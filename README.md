@@ -4,51 +4,59 @@
 [![release](https://img.shields.io/github/v/release/hackerslash/libhddvd-isoplay)](https://github.com/hackerslash/libhddvd-isoplay/releases/latest)
 [![license](https://img.shields.io/badge/license-LGPL--2.1-blue)](LICENSE)
 
-Plays HD DVDs, menus included, in any media player: what libbluray is to Blu-ray. A C library with no player
-dependency; [isoplay](https://github.com/hackerslash/isoplay) uses it with mpv.
+HD DVD playback with the disc's menus, for any media player: what libbluray is to Blu-ray. A C library with no
+player dependency; [isoplay](https://github.com/hackerslash/isoplay) uses it with mpv.
 
 ## What it plays
 
-- **HDi (Advanced Content)** menus, scripts, animations, sounds and games, picture-in-picture and commentary,
-  with what discs save kept between sessions
-- **Standard Content** menus, stills, angles and subtitles
-- **AACS-encrypted discs**, with keys from `KEYDB.cfg` or the local libaacs cache
-- from an `.iso`, a disc folder, or any image read through a callback
+- **HDi (Advanced Content):** menus, scripts, animations, menu sounds and games; picture-in-picture,
+  commentary and U-Control; what a disc saves (bookmarks, settings) is kept between sessions
+- **Standard Content:** menus, stills, angles and subtitles
+- **The remote:** menu keys, chapters, fast forward, slow motion and rewind, colour and number buttons
+- **AACS-encrypted discs**, with your own keys
+- From an `.iso`, a disc folder, or any image read through a callback (a network stream, an archive)
 
-The host plays the byte ranges it is given (MPEG-2 program streams, which FFmpeg decodes) and draws the graphics
-plane the library renders over the video.
+The library runs the disc and tells the host what to play: byte ranges of EVOB files (MPEG-2 program streams that
+FFmpeg decodes), which audio and subtitle streams to pick, and where to lay out the main and sub video. It draws
+menus and subtitles into a BGRA plane the host shows over the video, and plays menu sounds itself.
 
 ## Use
+
+Prebuilt libraries for macOS (arm64, x86_64), Windows (x86_64) and Linux (x86_64) are on the
+[releases](https://github.com/hackerslash/libhddvd-isoplay/releases/latest) page.
 
 ```c
 hddvd_t *h = hddvd_open(&(hddvd_options_t){.path = "disc.iso"});
 for (;;) {
     hddvd_step(h);
-    for (hddvd_out_t out; hddvd_take(h, &out);) { /* play a range, pause, pick a track... */ }
+    for (hddvd_out_t out; hddvd_take(h, &out);) { /* play a range, set speed, pick a track, move video... */ }
     hddvd_render(h, plane, stride);     /* menus and subtitles, BGRA */
     hddvd_set_pts(h, player_pts_90khz);
 }
 ```
 
-The API is [`include/hddvd.h`](include/hddvd.h); [`examples/play.c`](examples/play.c) is a complete program.
-Prebuilt libraries for macOS, Windows and Linux are on the [releases](https://github.com/hackerslash/libhddvd-isoplay/releases)
-page. To build, with [Zig](https://ziglang.org) 0.17: `zig build` (`zig build test` for the tests; Linux also needs `libasound2-dev`).
+The whole API is [`include/hddvd.h`](include/hddvd.h), and [`examples/play.c`](examples/play.c) is a complete
+program. A session is driven from one thread; `hddvd_interrupt` (stop a disc's scripts so it can close) and the
+`hddvd_file_*` readers may be called from any thread.
+
+To build from source, with [Zig](https://ziglang.org) 0.17: `zig build`, and `zig build test` for the tests.
+Linux also needs `libasound2-dev`.
 
 ## Encrypted discs
 
-Keys are read from `KEYDB.cfg` where libaacs looks (`~/.config/aacs/`, `~/Library/Preferences/aacs/`,
-`%APPDATA%\aacs\`) or from `hddvd_options_t.keydb`. Entries may provide a volume unique key (`V`),
-a media key and volume ID (`M` and `I`), or numbered title keys (`T`).
+Keys come from `KEYDB.cfg` where libaacs looks (`~/.config/aacs/`, `~/Library/Preferences/aacs/`,
+`%APPDATA%\aacs\`) or from `hddvd_options_t.keydb`. An entry may give a volume unique key (`V`), a media key and
+volume ID (`M` and `I`), or numbered title keys (`T`).
 
-The library can also reuse libaacs's local `aacs/vuk`, `aacs/mk`, and `aacs/vid` caches. It checks
-volume keys against the disc's title key files before use. Set `AACS_NO_CACHE` to skip those caches.
-If no usable key is found, `hddvd_open` reports the reason, including the disc ID when available.
+libaacs's own caches (`aacs/vuk`, `aacs/mk`, `aacs/vid`) are used too, after checking each key against the disc's
+title key files; set `AACS_NO_CACHE` to skip them. When no key fits, `hddvd_open` says why, with the disc ID when
+it can read one.
 
 ## Not supported
 
-Network features (U-Control online content), Advanced Subtitles, interleaved angle blocks
-and a few rarer HDi features; see [docs/spec-differences.md](docs/spec-differences.md) for where the library
-departs from the [specification](https://github.com/amp64/hddvd-docs).
+U-Control online content (its servers are gone), Advanced Subtitles, interleaved angle blocks and a few rarer HDi
+features. Where the library departs from the [specification](https://github.com/amp64/hddvd-docs) to match how
+discs behave on real players is listed in [docs/spec-differences.md](docs/spec-differences.md).
 
 ## Credits
 
