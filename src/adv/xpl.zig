@@ -1,6 +1,5 @@
 //! The Advanced Content Playlist (ADV_OBJ/VPLST###.XPL, HD DVD Vol. 3 §6.2.3): titles on the Title Timeline,
 //! their clips and track assignments, chapters, scheduled controls, applications and resources.
-//! No VLC dependency.
 //!
 //! Times are kept in frames of the TitleSet's timeBase. "60fps" counts 60 non-drop frames per second at
 //! 60000/1001 Hz; "50fps" is 50 Hz exactly.

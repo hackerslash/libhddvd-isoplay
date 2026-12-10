@@ -5,7 +5,7 @@
 //! Shapes are filled with the non-zero rule, sampling pixel centres (no anti-aliasing). A pen is a square
 //! footprint (Z.7.4: its corners from the width, then the pen's rotations and scalings); a line is the convex
 //! hull of the footprint at both ends. Fill comes before outline. Texture brushes tile their image from the
-//! shape's top-left corner. No VLC dependency.
+//! shape's top-left corner.
 
 const std = @import("std");
 const js = @import("js.zig");

@@ -1,6 +1,5 @@
 //! Audio mixing for Advanced Content (HD DVD Vol. 1 §4.3.13.4): main audio, sub audio and effect audio summed
 //! into one stream with per-channel gains. Samples are 32-bit float, interleaved in VLC's channel order.
-//! No VLC dependency.
 
 const std = @import("std");
 

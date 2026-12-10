@@ -5,7 +5,6 @@
 //!
 //! Marked items run in the order they were queued (the spec orders by begin time first; items with different
 //! clocks cannot be compared, and the items due in one tick are run in that tick anyway).
-//! No VLC dependency.
 
 const std = @import("std");
 

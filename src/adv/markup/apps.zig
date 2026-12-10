@@ -18,7 +18,7 @@
 //! items run (priority order), then its page's timing, style and layout.
 //!
 //! One element in all applications has the focus. The pointer state follows the cursor, the element on top
-//! under its hot spot. No VLC dependency.
+//! under its hot spot.
 
 const std = @import("std");
 const engine = @import("../engine/engine.zig");

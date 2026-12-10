@@ -3,7 +3,7 @@
 //!
 //! Values are strings in the property's syntax. Two values interpolate when they have the same shape: the
 //! same text around the same count of numbers ("10px" and "-4px", "rgba(…)" and "rgba(…)"); colour
-//! keywords and #hex are first written as rgba(). Anything else falls back to discrete. No VLC dependency.
+//! keywords and #hex are first written as rgba(). Anything else falls back to discrete.
 
 const std = @import("std");
 const style = @import("style.zig");

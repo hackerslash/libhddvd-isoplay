@@ -5,7 +5,6 @@
 //! The engine (markup/apps.zig) owns the applications and their lifecycle; it creates a Script when an
 //! application loads, delivers events to it in priority order (`Delivery`, §8.3.6) and runs its work items each
 //! tick. Everything here runs on the engine thread. A `World` is shared by all applications of one engine.
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

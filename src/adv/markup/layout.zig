@@ -24,7 +24,7 @@
 //!   changing the direction is an embedding; lines are fitted in logical order and drawn in visual order,
 //!   mirrored characters at right-to-left levels.
 //!
-//! The results are each element's `box` and a list of glyph runs. No VLC dependency.
+//! The results are each element's `box` and a list of glyph runs.
 
 const std = @import("std");
 const dom = @import("../dom.zig");

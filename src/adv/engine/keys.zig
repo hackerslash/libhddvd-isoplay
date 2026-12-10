@@ -1,5 +1,5 @@
 //! Virtual key codes of user input events (HD DVD Annex V, Table V-1), with their names as accessKey
-//! attributes and scripts write them. No VLC dependency.
+//! attributes and scripts write them.
 
 const std = @import("std");
 

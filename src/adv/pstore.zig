@@ -1,5 +1,5 @@
 //! Persistent Storage (HD DVD Vol. 3 §10), kept in memory: what applications save lasts until the disc is
-//! closed. No VLC dependency.
+//! closed.
 //!
 //! Each device has a physical tree under "HD_DVD/": the Device Information File, the "common" area, and one
 //! Provider ID directory per content provider holding Content ID directories. Applications reach their own

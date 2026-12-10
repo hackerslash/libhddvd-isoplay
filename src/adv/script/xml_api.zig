@@ -6,7 +6,6 @@
 //! The asynchronous work is done at the next work-item pass, and the callback is a work item after it (§8.5).
 //! Files are read as applications read them (files.zig: the Resource Area first). Writing goes to the API
 //! Managed Area or the persistent storage; an existing file is never overwritten (FILE_OVERWRITE_ERR).
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

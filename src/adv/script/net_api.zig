@@ -3,7 +3,7 @@
 //! The servers HD DVD discs talked to are gone, and this player has no network connection (the Network
 //! Connection parameter is false): a request goes to STATE_LOADING, then STATE_ERROR with status 10 "No
 //! connection could be made to the server", as Z.8.2.3 defines for a player that is not connected. Everything
-//! else (headers and their limits, the states, open/abort, the exceptions) follows Z.8. No VLC dependency.
+//! else (headers and their limits, the states, open/abort, the exceptions) follows Z.8.
 
 const std = @import("std");
 const js = @import("js.zig");

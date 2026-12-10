@@ -1,6 +1,5 @@
 //! XML documents for Advanced Content: a namespace-aware parser and a mutable DOM (Level 2 Core subset), shared
 //! by the playlist and manifest loaders, the markup engine and the script API (HD DVD Vol. 3 §6.2.1, Annex Z.12).
-//! No VLC dependency.
 //!
 //! Every node belongs to its Document and lives until the Document is destroyed, even once removed from the
 //! tree (scripts may keep references and re-insert it). Strings that change (attribute values, text) are owned

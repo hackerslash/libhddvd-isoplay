@@ -6,7 +6,6 @@
 //! - `class(object)`, `GPRM(n)`, `SPRM(n)`, `defaultNode()`;
 //! - property functions `prefix:name(node?)`: an element's current property value, from the host;
 //! - variables, from the host.
-//! No VLC dependency.
 
 const std = @import("std");
 const dom = @import("dom.zig");

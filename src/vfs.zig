@@ -171,7 +171,7 @@ pub const Fs = struct {
     }
 
     /// Whether a disc-relative file exists. A folder is listed rather than the file opened, so that a missing file
-    /// logs no error from VLC's file access.
+    /// logs no error.
     pub fn exists(fs: *Fs, rel: []const u8) bool {
         if (!uri.validDiscPath(rel)) return false;
         switch (fs.backend) {

@@ -2,7 +2,7 @@
 //! unit of each EVOBU (about every half second); the frames in between must be timed by their field counts
 //! (3:2 pulldown repeats a field every other frame). VLC 3's decoders interpolate with a fixed frame duration,
 //! so frames drift by up to a field and snap back at the next timestamp: a visible hitch every EVOBU.
-//! This recomputes each frame's date from the previous one and its field count. No VLC dependency.
+//! This recomputes each frame's date from the previous one and its field count.
 
 const std = @import("std");
 

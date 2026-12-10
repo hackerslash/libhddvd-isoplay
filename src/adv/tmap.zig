@@ -1,5 +1,5 @@
 //! Time maps (HVDVD_TS/*.MAP, HD DVD Vol. 3 §6.3.2): per EVOBU its playback time and size, which turn a clip
-//! time into a position in the EVOB. No VLC dependency.
+//! time into a position in the EVOB.
 //!
 //! EVOBU_ENT (u32): 1STREF_SZ b31–20, EVOBU_PB_TM b19–11, EVOBU_SZ b10–0 (packs). On the discs, PB_TM counts
 //! quarter frames of the Title Timeline's timeBase: its sum over a TMAP equals the clip's title duration × 4.

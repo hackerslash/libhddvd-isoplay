@@ -226,7 +226,7 @@ fn contentEncrypted(fs: *vfs.Fs) bool {
     return false;
 }
 
-/// Tells the user why an encrypted disc cannot play (a VLC error dialog, and the log).
+/// Tells the user why an encrypted disc cannot play (the log, which the host shows).
 pub fn report(obj: *const sys.Ctx, why: Missing) void {
     var buf: [1024]u8 = undefined;
     var hex: [40]u8 = undefined;
@@ -330,8 +330,7 @@ fn loadDbText(obj: *const sys.Ctx) DbText {
     return .none;
 }
 
-/// Reads a local file straight from the OS. Not through VLC: a stream would run VLC's stream filters and
-/// playlist probes over it. Zig's own file API uses no C runtime, so nothing crosses VLC's on Windows.
+/// Reads a local file straight from the OS. Zig's own file API uses no C runtime.
 fn readPath(path: []const u8, limit: usize) ?[]u8 {
     var t: std.Io.Threaded = .init_single_threaded;
     return std.Io.Dir.cwd().readFileAlloc(t.io(), path, gpa, .limited(limit)) catch null;

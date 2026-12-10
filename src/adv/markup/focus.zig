@@ -1,6 +1,6 @@
 //! Focus, navigation and the pointer within one markup page (HD DVD Vol. 3 §7.2.5–7.2.8, §7.6.3.3.2.32–40,
 //! §7.6.3.4): navIndex generation, the navigation gestures, accessKey lookup and pointer hit-testing. What
-//! spans applications (one focus for all of them, the event order) is in apps.zig. No VLC dependency.
+//! spans applications (one focus for all of them, the event order) is in apps.zig.
 
 const std = @import("std");
 const style = @import("style.zig");

@@ -13,7 +13,7 @@
 //! native type and the native value. A type describes itself with `pub const js_class: js.Class`, whose members
 //! are Zig functions; bindings convert their arguments and results at comptime.
 //!
-//! One Runtime per engine thread; one Context per application (its own global object). No VLC dependency.
+//! One Runtime per engine thread; one Context per application (its own global object).
 
 const std = @import("std");
 pub const c = @import("quickjs");

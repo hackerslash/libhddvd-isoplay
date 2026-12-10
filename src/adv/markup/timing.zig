@@ -18,7 +18,7 @@
 //!   are kept in between.
 //!
 //! Path expressions read the properties at the start of the tick (the elements' snapshots and the previous
-//! tick's computed styles). No VLC dependency.
+//! tick's computed styles).
 
 const std = @import("std");
 const dom = @import("../dom.zig");

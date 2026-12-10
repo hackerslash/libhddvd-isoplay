@@ -2,7 +2,6 @@
 //! FileIO, Diagnostics, ControllerManager, Drawing and Network, and the Global object's named items Player,
 //! DataCache, PersistentStorageManager and CursorManager. Each comes from its own module; this sets them up in a
 //! new context, keeps their per-context state, and answers the system parameter XPath variables (Annex W.2).
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

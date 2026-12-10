@@ -4,7 +4,6 @@
 //! - the play state;
 //! - a clear rectangle (target main) cut into a panel: subtitles and the sub video do not show through it;
 //! - the cursor, enabled (it follows the mouse) and visible.
-//! No VLC dependency.
 
 const std = @import("std");
 const engine = @import("engine.zig");

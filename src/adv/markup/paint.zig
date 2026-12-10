@@ -12,8 +12,6 @@
 //! - an element's opacity is its own times its ancestors' (an `opacity="1.0"` child of an invisible parent is
 //!   invisible, and `inherit` is multiplied again), as discs expect;
 //!   `visibility: hidden` hides an element's own marks only; everything is clipped to the region.
-//!
-//! No VLC dependency.
 
 const std = @import("std");
 const raster = @import("../raster.zig");

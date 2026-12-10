@@ -1,4 +1,4 @@
-//! What the library needs from its host instead of VLC: a log sink, the user's settings, positional reads of
+//! What the library needs from its host: a log sink, the user's settings, positional reads of
 //! a disc image, and a lock that works across the host's threads.
 
 const std = @import("std");
@@ -137,7 +137,7 @@ pub fn sleepMs(ms: u32) void {
 extern "c" fn getenv(name: [*:0]const u8) ?[*:0]u8;
 
 /// An environment variable (owned): from the process environment on Windows (UTF-16, so any user name
-/// works), from the C library elsewhere (the same one VLC uses).
+/// works), from the C library elsewhere.
 pub fn env(name: []const u8) ?[]u8 {
     if (builtin.os.tag == .windows) {
         const e: std.process.Environ = .{ .block = .global };

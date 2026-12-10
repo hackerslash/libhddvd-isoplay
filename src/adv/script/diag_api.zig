@@ -5,7 +5,6 @@
 //! network listeners are not supported (HDDVD_E_NOTSUPPORTED). Diagnostics are locked unless the player
 //! unlocks them: while locked, tracing outputs nothing (and does not throw, so scripts that trace work alike).
 //! Messages are buffered per listener until a line ends and the buffer is flushed (flush, or autoFlush).
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

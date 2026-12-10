@@ -10,7 +10,6 @@
 //! State attributes (§7.6.3.4.1): only focused, enabled and value can be set. Once script sets one, that kind of
 //! state is in "global state": markup timing and the user no longer change it, until any unsetProperty. The
 //! focused global state is shared by all applications; enabled and value are per application.
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

@@ -1,6 +1,6 @@
 //! Fonts for Advanced Content text (HD DVD Vol. 3 §7.3.2, Vol. 1 §4.3.19.10): OpenType/TrueType through
 //! stb_truetype, with a cache of rendered glyphs (alpha masks) per size and quarter-pixel position, and
-//! drawing into premultiplied canvases. No VLC dependency.
+//! drawing into premultiplied canvases.
 
 const std = @import("std");
 const stb = @import("stb");

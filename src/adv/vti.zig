@@ -1,5 +1,5 @@
 //! Advanced VTS information (HVDVD_TS/HVA00001.VTI, HD DVD Vol. 3 §6.3.1): the EVOB table (file names, start
-//! PTMs) and the EVOB attributes (streams, sub-picture palettes, sub video luma key). No VLC dependency.
+//! PTMs) and the EVOB attributes (streams, sub-picture palettes, sub video luma key).
 
 const std = @import("std");
 

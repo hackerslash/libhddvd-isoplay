@@ -10,7 +10,7 @@
 //!
 //! Later wins; inheritance and `inherit` then work top-down. XPath `select`s read the values at the start of
 //! the tick: the styles computed at the previous tick and the states of the last `snapshot` (§7.2.8.2: a
-//! gesture's state change shows in timing and style at the next tick). No VLC dependency.
+//! gesture's state change shows in timing and style at the next tick).
 
 const std = @import("std");
 const dom = @import("../dom.zig");

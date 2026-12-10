@@ -1,6 +1,6 @@
 //! The Title Timeline of the primary video (HD DVD Vol. 1 §4.3.19, Vol. 3 §6.2.3): which Primary Audio Video Clip
 //! covers a title time, which part of its EVOB to read, the presentation timestamps, and what follows a clip or
-//! a title. No VLC dependency.
+//! a title.
 
 const std = @import("std");
 const xpl = @import("xpl.zig");

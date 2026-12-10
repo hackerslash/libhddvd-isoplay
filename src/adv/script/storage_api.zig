@@ -1,6 +1,6 @@
 //! The Data Cache and the persistent storage for scripts (HD DVD Annex Z.9, Z.11, Vol. 3 §10):
 //! DataCache, PersistentStorageManager and PersistentStorageDevice (its Information Files, §10.4, and Base
-//! Path, §10.6). Files on the devices are reached through FileIO. No VLC dependency.
+//! Path, §10.6). Files on the devices are reached through FileIO.
 
 const std = @import("std");
 const js = @import("js.zig");

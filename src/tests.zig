@@ -1,4 +1,4 @@
-//! Root of `zig build test`: the modules with no VLC dependency, whose `test` blocks hold the unit tests.
+//! Root of `zig build test`: the modules whose `test` blocks hold the unit tests.
 //! All test data is synthetic (built in the tests).
 
 test {

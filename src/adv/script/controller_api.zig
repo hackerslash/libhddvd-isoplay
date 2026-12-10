@@ -3,7 +3,6 @@
 //! ControllerEvent are in events.zig.
 //!
 //! The player has two controllers: the remote control (VLC's keys and hotkeys, id 1) and the mouse (id 2).
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

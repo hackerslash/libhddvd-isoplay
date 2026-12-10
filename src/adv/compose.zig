@@ -1,6 +1,6 @@
 //! Picture operations for the video planes (HD DVD Vol. 1 §4.3.13.3): placing the main video in the aperture,
 //! and turning a sub video picture into a scaled RGBA overlay with its alpha and luma key. Pictures are 8-bit
-//! 4:2:0 YUV. No VLC dependency.
+//! 4:2:0 YUV.
 
 const std = @import("std");
 

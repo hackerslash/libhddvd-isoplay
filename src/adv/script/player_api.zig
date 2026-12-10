@@ -10,7 +10,6 @@
 //! Trick play goes both ways (fast and slow, frame steps; the host scans backwards for reverse speeds). No capture of
 //! the main video (Main Video layout and capture come with the compositor: Phase 6) and no Standard Content
 //! transitions (Phase 7). Layout and mixing values are kept and sent to the demux.
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

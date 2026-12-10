@@ -1,6 +1,6 @@
 //! The File Cache (HD DVD Vol. 1 §4.3.9.2, §4.3.20): the Resource Area, where resources named in the playlist
 //! are kept under their original URIs, and the API Managed Area ("temp", file:///filecache/), where scripts read
-//! and write files. No VLC dependency.
+//! and write files.
 //!
 //! Memory is counted in 512-byte blocks (§4.3.20.5). The capacity is the Data Cache (64 MB minimum) less the
 //! Streaming Buffer. An archive is stored whole, as one resource, and its files are reached through it

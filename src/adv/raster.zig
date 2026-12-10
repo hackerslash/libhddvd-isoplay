@@ -1,7 +1,6 @@
 //! 2D drawing for the graphics and cursor planes (HD DVD Vol. 1 §4.3.13.3.1–2, Vol. 3 §7.3.1): RGBA canvases
 //! with premultiplied alpha, rectangle fills, clears and image blits with source-over composition (the
 //! painter's algorithm of §7.3.1.2), all clipped. The planes reach VLC with straight alpha (`unpremultiply`).
-//! No VLC dependency.
 
 const std = @import("std");
 

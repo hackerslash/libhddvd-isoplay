@@ -1,6 +1,6 @@
 //! The application Manifest (*.xmf, HD DVD Vol. 3 §6.2.4): an Advanced Application's layout region, the scripts
 //! run at startup (in order), the initial markup page, and the resources that must be in the File Cache before
-//! it starts. URIs are resolved against the manifest's own URI or its xml:base (§6.2.2). No VLC dependency.
+//! it starts. URIs are resolved against the manifest's own URI or its xml:base (§6.2.2).
 
 const std = @import("std");
 const dom = @import("dom.zig");

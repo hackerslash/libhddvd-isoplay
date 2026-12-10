@@ -1,7 +1,7 @@
 //! Style properties of Advanced Content markup (HD DVD Vol. 3 §7.6.3.3): the 63 `style:` attributes, their
 //! value grammars, initial values and inheritance, computed values (`Style`), and the normalized strings that
 //! the XPath property functions and the script API's getProperty() return (§7.5.2.4.3.2). The cascade that
-//! decides which specified value applies is in page.zig. No VLC dependency.
+//! decides which specified value applies is in page.zig.
 
 const std = @import("std");
 

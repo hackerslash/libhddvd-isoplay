@@ -6,7 +6,7 @@
 //! (listed, stat'ed and read: Z.3.1.2 getFiles, getFileInfo); they cannot be written.
 //!
 //! The player supplies the disc and the Resource Area (`Backend`); the API Managed Area and the persistent
-//! storage are memfs trees it owns, used under its lock. No VLC dependency.
+//! storage are memfs trees it owns, used under its lock.
 
 const std = @import("std");
 const uri = @import("../uri.zig");

@@ -9,7 +9,7 @@
 //!
 //! Script changes to the page's DOM apply at the next tick (the cascade and the timing read the DOM); a change
 //! of the tree resyncs the page. Mutation events are queued like every other event (§8.5), with the path
-//! they had when the change happened. No VLC dependency.
+//! they had when the change happened.
 
 const std = @import("std");
 const js = @import("js.zig");

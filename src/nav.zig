@@ -18,7 +18,7 @@ pub const Cell = struct {
     /// C_CAT b29..28: 01 = angle block.
     block_type: u2,
     seamless: bool,
-    /// First cell of an EVOB: timestamps restart, VLC's clock must be reset.
+    /// First cell of an EVOB: timestamps restart, the player's clock must be reset.
     stc_discontinuity: bool,
     /// Cell still: 0 none, 1..254 s, 255 infinite.
     still: u8,

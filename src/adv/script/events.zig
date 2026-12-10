@@ -9,7 +9,6 @@
 //! Dispatch follows DOM2 (capture from the top, the target, bubbling back up), except that at the target every
 //! listener runs, capturing or not (as DOM Level 3 and the browsers do): scripts register key listeners on the
 //! Application object with useCapture true and expect them to run when nothing has the focus [disc].
-//! No VLC dependency.
 
 const std = @import("std");
 const js = @import("js.zig");

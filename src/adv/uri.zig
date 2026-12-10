@@ -1,5 +1,5 @@
 //! Content referencing (HD DVD Vol. 3 §6.2.2): URIs, their resolution against a base (RFC 3986 §5, with the
-//! xml:base rule of §6.2.2), and where a "file:" URI points. No VLC dependency.
+//! xml:base rule of §6.2.2), and where a "file:" URI points.
 //!
 //! - file:///dvddisc/…                       the disc
 //! - file:///filecache/…                     the File Cache's API Managed Area ("temp", Vol. 1 §4.3.20.4)

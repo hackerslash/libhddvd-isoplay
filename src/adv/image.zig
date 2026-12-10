@@ -1,7 +1,6 @@
 //! Image decoding for Advanced Content (HD DVD Vol. 1 §4.3.19.10, Vol. 3 §6.5.1, §7.8.3): PNG (including 8-bit
 //! indexed with transparency, as cursor images are) and JPEG, through stb_image, into premultiplied RGBA
 //! canvases; and MNG-VLC animations (§6.5.1.3), whose frames are their embedded PNGs, decoded one at a time.
-//! No VLC dependency.
 
 const std = @import("std");
 const stb = @import("stb");

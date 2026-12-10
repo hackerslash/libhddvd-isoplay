@@ -1,5 +1,5 @@
 //! Advanced Content archives (.aca, HD DVD Vol. 3 §6.5.4), the configuration file (ADV_OBJ/DISCID.DAT, §6.6) and
-//! the AACS file wrapper found around ACA entries and playlists. No VLC dependency.
+//! the AACS file wrapper found around ACA entries and playlists.
 //!
 //! On the discs each ACA entry (and the playlist of an AACS-protected disc) is wrapped: a 283-byte header
 //! ("AACS", a type byte, a 24-bit plaintext size at offset 8, the file name + ".AACS" from offset 11), the data,

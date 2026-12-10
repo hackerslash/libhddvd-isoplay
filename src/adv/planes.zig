@@ -9,8 +9,6 @@
 //!   are double-buffered: the engine renders into one the overlay is not reading (§7.3.1.2);
 //! - the `Cursor`: position, hot spot, image (default: the player's own arrow), visibility and region
 //!   (Annex Z.5.5, Annex W Table W-6).
-//!
-//! No VLC dependency.
 
 const std = @import("std");
 const raster = @import("raster.zig");

@@ -1,6 +1,6 @@
-/* A stereo float audio output through RtAudio, for effect sounds while VLC is paused (adv/fxout.zig).
+/* A stereo float audio output through RtAudio, for effect sounds, which play even while the video is paused (adv/fxout.zig).
  * RtAudio is C++; its C API cannot tell a device's current rate, and opening a CoreAudio device at another rate
- * changes the device's rate under VLC's own output, so this opens at the current one. */
+ * changes the device's rate under the host's own output, so this opens at the current one. */
 
 #include "RtAudio.h"
 #include <cstring>
@@ -99,7 +99,7 @@ unsigned hddvd_fx_open(hddvd_fx *fx, unsigned id, unsigned channels, hddvd_fx_fi
         params.nChannels = channels;
         unsigned frames = rate / 100; /* 10 ms */
         RtAudio::StreamOptions options;
-        options.streamName = "VLC HD DVD effect sounds";
+        options.streamName = "HD DVD effect sounds";
         if (fx->audio.openStream(&params, nullptr, RTAUDIO_FLOAT32, rate, &frames, Callback, fx, &options) != RTAUDIO_NO_ERROR)
             return 0;
         if (fx->audio.startStream() != RTAUDIO_NO_ERROR) {

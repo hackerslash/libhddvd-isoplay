@@ -119,7 +119,7 @@ fn addStb(b: *std.Build, m: *std.Build.Module, stb_dir: std.Build.LazyPath) void
     _ = b;
 }
 
-/// RtAudio (build.zig.zon) and src/fx_glue.cpp: an audio output for effect sounds while VLC is paused
+/// RtAudio (build.zig.zon) and src/fx_glue.cpp: an audio output for effect sounds, which play even while the video is paused
 /// (adv/fxout.zig), on CoreAudio, DirectSound or ALSA. DirectSound, not WASAPI: RtAudio's WASAPI resamples
 /// through Media Foundation, which Windows N editions lack, and the DLL would then not load at all.
 fn addRtAudio(b: *std.Build, m: *std.Build.Module, target: std.Build.ResolvedTarget, alsa_include: ?[]const u8) void {

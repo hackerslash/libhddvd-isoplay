@@ -1,7 +1,7 @@
 //! The Unicode Bidirectional Algorithm (UAX #9, with isolates and paired brackets), for the text of
 //! paragraphs (HD DVD Vol. 3 §7.6.3.3.2.20 `direction`, through XSL §7.27.1): `resolve` gives each
 //! character of a paragraph its embedding level (rules X1–I2), `reorder` gives a line's characters in visual
-//! order (L1, L2), and `mirror` the glyph a character takes at an odd level (L4). No VLC dependency.
+//! order (L1, L2), and `mirror` the glyph a character takes at an odd level (L4).
 
 const std = @import("std");
 const ucd = @import("ucd.zig");

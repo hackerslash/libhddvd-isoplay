@@ -1,5 +1,5 @@
 //! The Advanced stream (HD DVD Vol. 3 §6.3.5.2.8, §6.3.5.3.5): archive files multiplexed in a P-EVOB as
-//! Advanced packs, reassembled here for the File Cache (Vol. 1 §4.3.20.1, the push model). No VLC dependency.
+//! Advanced packs, reassembled here for the File Cache (Vol. 1 §4.3.20.1, the push model).
 //!
 //! An ADV_PCK is a pack header and one private_stream_2 packet with sub_stream_id 80h. Its private data area
 //! gives the scrambling state, the packet's position in its file (first, last, both or neither), the

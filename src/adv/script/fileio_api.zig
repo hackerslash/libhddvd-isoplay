@@ -4,7 +4,7 @@
 //! (§8.5). The file operation itself is done at the call (files.zig), which nothing can observe differently.
 //! Text files are UTF-16BE with a BOM; a TextStream works on a copy in the API Managed Area (opened files of
 //! other areas are copied there under a name of the player's that no URI reaches, deleted when the stream goes),
-//! and LF alone ends a line (Z.3). Positions count UTF-16 units, as script strings do. No VLC dependency.
+//! and LF alone ends a line (Z.3). Positions count UTF-16 units, as script strings do.
 
 const std = @import("std");
 const js = @import("js.zig");
