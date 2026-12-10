@@ -84,7 +84,9 @@ pub const right_down: Key = 0x2C;
 pub const play: Key = 0xFA;
 pub const pause: Key = 0xB3;
 pub const ff: Key = 0xC1;
+pub const fr: Key = 0xC2;
 pub const sf: Key = 0xC3;
+pub const sr: Key = 0xC4;
 pub const step_next: Key = 0xC5;
 pub const step_prev: Key = 0xC6;
 pub const skip_next: Key = 0xC7;
@@ -130,7 +132,7 @@ test "access keys" {
     try std.testing.expectEqualStrings("VK_TOP_MENU", name(top_menu).?);
 }
 
-/// Trick play speeds (forward only), as Playlist.playSpeed reports them.
+/// Trick play speeds, either way, as Playlist.playSpeed reports them.
 pub const fast_speeds = [_]f64{ 2, 4, 8, 16 };
 pub const slow_speeds = [_]f64{ 0.5, 0.25 };
 

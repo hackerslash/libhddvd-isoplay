@@ -46,7 +46,7 @@ If no usable key is found, `hddvd_open` reports the reason, including the disc I
 
 ## Not supported
 
-Network features (U-Control online content), Advanced Subtitles, reverse trick play, interleaved angle blocks
+Network features (U-Control online content), Advanced Subtitles, interleaved angle blocks
 and a few rarer HDi features; see [docs/spec-differences.md](docs/spec-differences.md) for where the library
 departs from the [specification](https://github.com/amp64/hddvd-docs).
 

@@ -60,14 +60,14 @@ pub const Command = union(enum) {
     pause: bool,
     /// Stops the player (Playlist.stop).
     stop,
-    /// Trick play: the speed of the Title Timeline (1: normal), a frame step forward (1) or back (-1).
+    /// Trick play: the speed of the Title Timeline (1: normal, negative: backwards), a frame step forward (1) or back (-1).
     speed: f64,
     step: i8,
     /// The current tracks (Algorithm A1 and track selection): video, audio and subtitle track numbers.
     tracks: struct { video: ?u8, audio: ?u8, subtitle: ?u8 },
     subtitle_visible: bool,
-    /// A main or sub video layout change over `ticks` application ticks (changeLayout).
-    layout: struct { main: bool, x: i32, y: i32, scale: ?[2]u8, crop: [4]u32, ticks: u32 },
+    /// A main or sub video layout change over `ticks` application ticks, `ms` milliseconds (changeLayout).
+    layout: struct { main: bool, x: i32, y: i32, scale: ?[2]u8, crop: [4]u32, ticks: u32, ms: u32 = 0 },
     /// The Outer Frame Color (Y, Cr, Cb).
     outer_color: [3]u8,
     sub_alpha: u8,

@@ -46,6 +46,9 @@ pub const Out = extern struct {
     sub_alpha: c_int,
     main_gain: f32,
     sub_gain: f32,
+    /// mix: how long the main and sub video take to move to their layouts, in ms (0: at once).
+    main_ms: c_int,
+    sub_ms: c_int,
 };
 
 fn layoutOf(l: session.Layout) Layout {
@@ -224,6 +227,8 @@ export fn hddvd_take(h: *Handle, out: *Out) c_int {
             out.sub_alpha = m.sub_alpha;
             out.main_gain = m.main_gain;
             out.sub_gain = m.sub_gain;
+            out.main_ms = @intCast(m.main_ms);
+            out.sub_ms = @intCast(m.sub_ms);
         },
     }
     return 1;

@@ -43,7 +43,7 @@ pub const Out = union(enum) {
     subtitle_stream: u8,
     /// Sent with every play and whenever an application changes them.
     mix: Mix,
-    /// Trick play: the player's speed (1: normal), a frame step forward (1) or back (-1) from a pause.
+    /// Trick play: the player's speed (1: normal, negative: backwards), a frame step forward (1) or back (-1) from a pause.
     speed: f64,
     step: i8,
     /// Standard Content: the angle (1-based) now playing.
@@ -78,6 +78,9 @@ pub const Mix = struct {
     sub_alpha: u8,
     main_gain: f32,
     sub_gain: f32,
+    /// How long the main and sub video take to move to their layouts (ms; 0: at once).
+    main_ms: u32 = 0,
+    sub_ms: u32 = 0,
 };
 
 /// What the host shows of the disc's position (titles 0-based, -1 for none or the First Play title; times
@@ -152,6 +155,9 @@ pub const Session = struct {
     sub_visible: bool = true,
     main_layout: Layout = .{},
     sub_layout: Layout = .{},
+    /// A layout change still to be sent, over this long (ms): the host moves the video there gradually.
+    main_ms: u32 = 0,
+    sub_ms: u32 = 0,
     sub_alpha: u8 = 0,
     main_gain: f32 = 1,
     sub_gain: f32 = 1,
@@ -174,6 +180,8 @@ pub const Session = struct {
         s.sub_drawn = 0;
         s.main_layout = .{};
         s.sub_layout = .{};
+        s.main_ms = 0;
+        s.sub_ms = 0;
         s.sub_alpha = 0;
         s.main_gain = 1;
         s.sub_gain = 1;
@@ -668,8 +676,8 @@ pub const Session = struct {
                 s.emitMix();
             },
             .layout => |l| {
-                // ponytail: lands at once; a timed change (l.ticks) is not animated
                 (if (l.main) &s.main_layout else &s.sub_layout).* = .{ .x = l.x, .y = l.y, .scale = l.scale, .crop = l.crop };
+                (if (l.main) &s.main_ms else &s.sub_ms).* = l.ms;
                 s.emitMix();
             },
             .sub_alpha => |a| {
@@ -724,7 +732,11 @@ pub const Session = struct {
             .sub_alpha = s.sub_alpha,
             .main_gain = s.main_gain,
             .sub_gain = s.sub_gain,
+            .main_ms = s.main_ms,
+            .sub_ms = s.sub_ms,
         } });
+        s.main_ms = 0; // sent once: a later mix (levels, the sub video's opacity) finds the video already there
+        s.sub_ms = 0;
     }
 
     fn emitSubtitle(s: *Session) void {

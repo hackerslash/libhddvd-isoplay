@@ -34,6 +34,7 @@ const Uop = struct {
     const button = 17;
     const still_off = 18;
     const forward_scan = 8;
+    const backward_scan = 9;
 };
 
 const no_end = std.math.maxInt(u32); // an HLI time of FFFFFFFF: through a still
@@ -66,7 +67,7 @@ pub const Standard = struct {
     /// A still in progress: until this time (µs), or -1 until the user ends it.
     still_until: ?i64 = null,
     paused: bool = false,
-    /// Trick play: the player's speed (1: normal).
+    /// Trick play: the player's speed (1: normal, negative: backwards).
     speed: f64 = 1,
     /// The title (0-based) the last run played, null for a menu: trick play ends with it.
     run_title: ?u16 = null,
@@ -381,7 +382,12 @@ pub const Standard = struct {
             },
             keys.ff, keys.sf => if (s.vm.uopAllowed(Uop.forward_scan, uop)) {
                 if (s.paused) s.emit(.{ .pause = false });
-                s.setSpeed(keys.nextSpeed(k == keys.ff, s.speed));
+                s.setSpeed(keys.nextSpeed(k == keys.ff, if (s.speed > 0) s.speed else 1));
+            },
+            keys.fr, keys.sr => if (s.vm.uopAllowed(Uop.backward_scan, uop)) {
+                if (s.paused) s.emit(.{ .pause = false });
+                const next = keys.nextSpeed(k == keys.fr, if (s.speed < 0) -s.speed else 1);
+                s.setSpeed(if (next == 1) 1 else -next);
             },
             keys.angle => if (s.angleBlock()) |b| s.setAngle(@intCast(b.current % b.count + 1)),
             keys.step_next, keys.step_prev => {

@@ -57,7 +57,7 @@ enum hddvd_out_kind {
     HDDVD_OUT_AUDIO = 5,    /* select main audio stream value (1-based: sub_stream_id & 7 == value - 1) */
     HDDVD_OUT_SUBTITLE = 6, /* sub-picture stream value, 0 none (the library draws subtitles itself) */
     HDDVD_OUT_MIX = 7,      /* layouts and levels below; value bit 0: the clip has a sub video, bit 1 a sub audio */
-    HDDVD_OUT_SPEED = 8,    /* play at value / 1000 times normal speed (1000: normal; forward only) */
+    HDDVD_OUT_SPEED = 8,    /* play at value / 1000 times normal speed (1000: normal; negative: backwards) */
     HDDVD_OUT_STEP = 9,     /* from a pause, show the next (value 1) or previous (-1) frame */
     HDDVD_OUT_ANGLE = 10,   /* Standard Content: angle value (1-based) of the angle block now plays */
 };
@@ -81,6 +81,7 @@ typedef struct {
     int sub_alpha;        /* 0-255, 0: sub video hidden */
     float main_gain;
     float sub_gain;
+    int main_ms, sub_ms;  /* mix: how long the main and sub video take to move to their layouts (0: at once) */
 } hddvd_out_t;
 
 typedef struct {
