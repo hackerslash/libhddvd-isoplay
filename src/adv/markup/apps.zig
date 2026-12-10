@@ -68,6 +68,8 @@ pub const Config = struct {
     script_trace: bool = false,
     /// What the previous playlist's World kept through a soft reset (taken: left empty).
     kept: ?*player_api.Kept = null,
+    /// When scripts are aborted (js.Runtime.interrupt_at).
+    interrupt_at: ?*const std.atomic.Value(i64) = null,
 };
 
 /// Decoded images and fonts of one application, by absolute URI (null: could not be loaded).
@@ -297,6 +299,7 @@ pub const Apps = struct {
         world.content_id = cfg.content_id;
         world.has_standard_content = cfg.has_standard_content;
         if (cfg.script_trace) world.rt.traceThrows();
+        world.rt.interrupt_at = cfg.interrupt_at;
         world.streaming_buffer_kb = cfg.pl.streaming_buffer_kb;
         const pc = cfg.pl.default_color;
         world.model.outer = .{ @intCast(pc >> 16), @intCast((pc >> 8) & 0xff), @intCast(pc & 0xff) };

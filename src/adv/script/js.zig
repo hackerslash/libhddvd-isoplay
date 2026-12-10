@@ -16,6 +16,7 @@
 //! One Runtime per engine thread; one Context per application (its own global object).
 
 const std = @import("std");
+const sys = @import("../../sys.zig");
 pub const c = @import("quickjs");
 
 /// quickjs.c's throw hook (added by qjs_patch.zig).
@@ -203,6 +204,8 @@ pub const Runtime = struct {
     exotic_class: c.JSClassID = 0,
     /// Set from another thread to abort the running script (the engine is shutting down, §8.5).
     stop: std.atomic.Value(bool) = .init(false),
+    /// The host's deadline (µs, `sys.nowUs`; 0: none), set from any thread: past it, every script is aborted.
+    interrupt_at: ?*const std.atomic.Value(i64) = null,
     /// Log every exception thrown, even those a script catches (debugging; see `traceThrows`).
     trace_throws: bool = false,
 
@@ -370,7 +373,9 @@ pub const Runtime = struct {
 
     fn interrupt(_: ?*c.JSRuntime, data: ?*anyopaque) callconv(.c) c_int {
         const r: *Runtime = @ptrCast(@alignCast(data.?));
-        return @intFromBool(r.stop.load(.monotonic));
+        if (r.stop.load(.monotonic)) return 1;
+        const at = if (r.interrupt_at) |a| a.load(.monotonic) else 0;
+        return @intFromBool(at != 0 and sys.nowUs() >= at);
     }
 
     fn finalizeBox(rt: ?*c.JSRuntime, v: Value) callconv(.c) void {
@@ -1078,6 +1083,26 @@ test "shutdown interrupts a non-terminating script" {
     defer rt.destroy();
     defer cx.destroy();
     rt.stop.store(true, .release);
+    try t.expectError(error.Thrown, cx.runScript("while (true) {}", "loop.js"));
+    const message = try cx.takeException(t.allocator);
+    defer t.allocator.free(message);
+    try t.expect(std.mem.indexOf(u8, message, "interrupted") != null);
+}
+
+test "a deadline set from another thread aborts a script that never returns" {
+    const rt, const cx = try probeContext();
+    defer rt.destroy();
+    defer cx.destroy();
+    var at: std.atomic.Value(i64) = .init(0);
+    rt.interrupt_at = &at;
+    try testing.run(cx, "var n = 0; for (var i = 0; i < 1000; i++) n += i;", "before.js");
+    const setter = try std.Thread.spawn(.{}, struct {
+        fn run(a: *std.atomic.Value(i64)) void {
+            sys.sleepMs(20);
+            a.store(sys.nowUs(), .monotonic);
+        }
+    }.run, .{&at});
+    defer setter.join();
     try t.expectError(error.Thrown, cx.runScript("while (true) {}", "loop.js"));
     const message = try cx.takeException(t.allocator);
     defer t.allocator.free(message);

@@ -40,6 +40,8 @@ pub const Ctx = struct {
     trust_content: bool = false,
     /// KEYDB.cfg; null: libaacs's locations.
     keydb: ?[]const u8 = null,
+    /// When the disc's scripts are aborted (see `hddvd_interrupt`); null: never.
+    interrupt_at: ?*const std.atomic.Value(i64) = null,
 };
 
 extern "c" fn snprintf(buf: [*]u8, len: usize, fmt: [*:0]const u8, ...) c_int;

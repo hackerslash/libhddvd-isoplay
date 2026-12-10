@@ -99,6 +99,9 @@ typedef struct {
 int hddvd_probe(const hddvd_options_t *o);
 hddvd_t *hddvd_open(const hddvd_options_t *o);
 void hddvd_close(hddvd_t *h);
+/* Any thread, while h is open: the disc's scripts get ms more milliseconds, then each is aborted (those
+ * hddvd_close runs too). For closing a disc whose script may never return. */
+void hddvd_interrupt(hddvd_t *h, int ms);
 
 /* Runs the engine; 1 if the graphics plane changed. Call again after hddvd_next_due microseconds. */
 int hddvd_step(hddvd_t *h);

@@ -213,6 +213,7 @@ pub const Session = struct {
             .log_ctx = s,
             .script_trace = traceScripts(),
             .kept = kept,
+            .interrupt_at = s.ctx.interrupt_at,
         }, s.pl.aperture_w, s.pl.aperture_h);
         s.eng.setScene(scene, sys.nowUs());
         s.has_apps = true;

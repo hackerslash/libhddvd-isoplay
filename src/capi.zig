@@ -83,6 +83,7 @@ const Handle = struct {
     keydb: ?[:0]u8,
     out: std.ArrayList(session.Out) = .empty,
     next: usize = 0,
+    interrupt_at: std.atomic.Value(i64) = .init(0),
 };
 
 fn ctxOf(o: *const Options) sys.Ctx {
@@ -116,6 +117,7 @@ export fn hddvd_open(o: *const Options) ?*Handle {
     h.lang = if (o.menu_language) |l| gpa.dupeSentinel(u8, std.mem.span(l), 0) catch null else null;
     h.keydb = if (o.keydb) |k| gpa.dupeSentinel(u8, std.mem.span(k), 0) catch null else null;
     h.ctx = ctxOf(o);
+    h.ctx.interrupt_at = &h.interrupt_at;
     h.ctx.menu_language = h.lang orelse "";
     h.ctx.keydb = if (h.keydb) |k| k else null;
     h.d = Disc.open(&h.ctx, if (o.path) |p| std.mem.span(p) else null, readerOf(o), o.no_menus == 0) catch |err| {
@@ -134,6 +136,13 @@ export fn hddvd_close(h: *Handle) void {
     if (h.lang) |l| gpa.free(l);
     if (h.keydb) |k| gpa.free(k);
     gpa.destroy(h);
+}
+
+/// From any thread, while `h` is open: the disc's scripts get `ms` more milliseconds, then each one is aborted,
+/// those `hddvd_close` runs included. For a host closing a disc whose script may never return.
+export fn hddvd_interrupt(h: *Handle, ms: c_int) void {
+    const at = sys.nowUs() + @as(i64, @max(0, ms)) * 1000;
+    _ = h.interrupt_at.cmpxchgStrong(0, at, .monotonic, .monotonic);
 }
 
 /// Runs the engine; 1 if the graphics plane changed.
