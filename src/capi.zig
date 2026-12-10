@@ -288,7 +288,6 @@ export fn hddvd_seek(h: *Handle, frames: u64) void {
     h.d.seek(frames);
 }
 
-/// A remote control key (Annex V virtual key code): pressed and released.
 /// The host's track menu: kind HDDVD_OUT_AUDIO or HDDVD_OUT_SUBTITLE, a stream as hddvd_tracks gives it (0: subtitles off).
 export fn hddvd_select(h: *Handle, kind: c_int, stream: c_int) void {
     if (stream < 0 or stream > 255) return;
@@ -296,9 +295,11 @@ export fn hddvd_select(h: *Handle, kind: c_int, stream: c_int) void {
     h.d.selectStream(kind == @intFromEnum(OutKind.subtitle_stream), @intCast(stream));
 }
 
+/// A remote control key (Annex V virtual key code): pressed and released.
 export fn hddvd_key(h: *Handle, vk: c_int) void {
-    h.d.post(.{ .key_down = @intCast(vk) });
-    h.d.post(.{ .key_up = @intCast(vk) });
+    const k = std.math.cast(u8, vk) orelse return;
+    h.d.post(.{ .key_down = k });
+    h.d.post(.{ .key_up = k });
 }
 
 /// The mouse, in aperture pixels: kind 0 move, 1 button down, 2 button up.

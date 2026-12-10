@@ -188,7 +188,9 @@ pub const Session = struct {
         try s.side.start();
         errdefer s.side.deinit();
         s.eng = .init(gpa, s.pl.aperture_w, s.pl.aperture_h, s.pl.tick_base);
+        errdefer s.eng.deinit();
         s.frame = try planes.Frame.create(gpa, s.pl.aperture_w, s.pl.aperture_h);
+        errdefer s.frame.?.unref();
         if (!menus) {
             if (timeline.longestTitle(&s.pl)) |t| s.startTitle(t, 0) else s.stopped = true;
             return s;
@@ -436,7 +438,7 @@ pub const Session = struct {
         };
         if (m.tmapis.len == 0) return false;
         const angle: usize = if (span.clip.video.len > 0) span.clip.video[0].angle else 1;
-        const mi = &m.tmapis[@min(angle, m.tmapis.len) - 1];
+        const mi = &m.tmapis[@min(@max(angle, 1), m.tmapis.len) - 1];
         const evob = s.vti.byIndex(mi.evob_index) orelse return false;
         const r = timeline.sectorRange(mi, span, t, span.end);
         s.span = span;
@@ -455,7 +457,7 @@ pub const Session = struct {
             .evob = evob.name,
             .start = start,
             .end = end,
-            .pts = timeline.pts(span, tb, evob.start_ptm, t),
+            .pts = s.pts,
             .time = t,
             .title = tid,
         } });

@@ -360,9 +360,10 @@ pub const Evobs = struct {
             }
             const rel = at - base;
             if (rel == 0 and i > 0) f.continueFrom(&e.files[i - 1]);
-            const n = try f.pread(rel, buf[done..][0..@intCast(@min(buf.len - done, f.size - rel))]);
+            const want: usize = @intCast(@min(buf.len - done, f.size - rel));
+            const n = try f.pread(rel, buf[done..][0..want]);
             done += n;
-            if (n == 0) break;
+            if (n < want) break;
             base += f.size;
         }
         return done;
