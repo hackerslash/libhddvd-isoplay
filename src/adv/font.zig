@@ -62,9 +62,11 @@ pub const Font = struct {
         f.cached_bytes = 0;
     }
 
-    /// Pixels per font unit for a font size (the em) of `size` pixels.
+    /// Pixels per font unit for a font size of `size` pixels: the hhea ascent + descent, not the em the spec
+    /// names (XSL 7.8.4). Discs are laid out for players that sized text so: their labels fit beside each other
+    /// and their dialogs' lines in their boxes only then (docs/spec-differences.md).
     pub fn scale(f: *const Font, size: f32) f32 {
-        return stb.stbtt_ScaleForMappingEmToPixels(&f.info, size);
+        return stb.stbtt_ScaleForPixelHeight(&f.info, size);
     }
 
     /// Line metrics at a block size of `size` pixels: the OS/2 typographic ones, or the hhea ones when those
@@ -303,6 +305,22 @@ pub fn testFont(gpa: std.mem.Allocator) ![]u8 {
 // ---- tests --------------------------------------------------------------------------------------------------
 
 const testing = std.testing;
+
+test "a font size is the height of the font's ascent and descent, not its em" {
+    const gpa = testing.allocator;
+    const bytes = try testFont(gpa);
+    defer gpa.free(bytes);
+    // A taller ascender (1800 + 200: twice the 1000-unit em) halves the text at a size.
+    const n = std.mem.readInt(u16, bytes[4..6], .big);
+    for (0..n) |i| {
+        const rec = bytes[12 + 16 * i ..][0..16];
+        if (!std.mem.eql(u8, rec[0..4], "hhea")) continue;
+        std.mem.writeInt(i16, bytes[std.mem.readInt(u32, rec[8..12], .big) + 4 ..][0..2], 1800, .big);
+    }
+    const f = try Font.create(gpa, bytes);
+    defer f.destroy();
+    try testing.expectApproxEqAbs(@as(f32, 30), f.advance(f.glyphIndex('A'), 100), 0.01);
+}
 
 test "the synthetic font's metrics and glyphs" {
     const gpa = testing.allocator;

@@ -10,6 +10,8 @@ the discs:
 - An explicit `navUp`/`navDown`/… of `none` blocks that direction; the spec treats `none` like an unset value.
 - `getProperty("backgroundImage")` returns absolute URIs, not the URI as written.
 - `changeLayout`'s crop rectangle applies to the scaled video.
+- A `fontSize` is the height of the font's ascent and descent (hhea), not its em ([XSL] 7.8.4): only then do
+  discs' labels fit beside their values and their dialogs' lines in their boxes.
 - Scripts may use `arguments` and `caller` on functions, which older script engines provided.
 - Playlists and markup are parsed leniently (for example integers where the spec has booleans).
 - Boolean arguments of DOM methods (`useCapture`, `deep`…) default to false when missing; the spec's argument
