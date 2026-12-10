@@ -48,11 +48,6 @@ pub const Kind = enum {
     pub fn system(k: Kind) bool {
         return @backingInt(k) >= @backingInt(Kind.title);
     }
-
-    /// The object name, as createEvent would take it.
-    pub fn objectName(k: Kind) []const u8 {
-        return classOf(k).name;
-    }
 };
 
 /// The ControllerKeyEvent fields (Z.5.3).

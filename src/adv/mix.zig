@@ -126,14 +126,6 @@ pub fn mixFrames(out: []f32, dst: Layout, in: []const f32, src: Layout, frames: 
     }
 }
 
-/// Multiplies each channel by its gain.
-pub fn applyGains(buf: []f32, l: Layout, gains: []const f32) void {
-    var i: usize = 0;
-    while (i + l.n <= buf.len) : (i += l.n) {
-        for (buf[i..][0..l.n], gains[0..l.n]) |*v, g| v.* *= g;
-    }
-}
-
 /// Linear-interpolation resampler, streaming (keeps the last input frame).
 pub const Resampler = struct {
     in_rate: u32,

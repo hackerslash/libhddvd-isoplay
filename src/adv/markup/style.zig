@@ -154,19 +154,6 @@ pub const DisplayAlign = enum { auto, before, center, after };
 /// Directions of the nav* properties.
 pub const Dir = enum { up, down, left, right, left_up, left_down, right_up, right_down };
 
-pub fn navProp(d: Dir) Prop {
-    return switch (d) {
-        .up => .navUp,
-        .down => .navDown,
-        .left => .navLeft,
-        .right => .navRight,
-        .left_up => .navLeftUp,
-        .left_down => .navLeftDown,
-        .right_up => .navRightUp,
-        .right_down => .navRightDown,
-    };
-}
-
 /// Computed values of every property of one element. Strings and lists point into the page's style arena or
 /// into attribute values of the DOM, valid until the next style computation.
 pub const Style = struct {

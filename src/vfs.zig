@@ -120,10 +120,6 @@ pub const Fs = struct {
         };
     }
 
-    pub fn isImage(fs: *const Fs) bool {
-        return fs.backend == .image;
-    }
-
     /// Decrypt with these keys from now on (takes them; `gpa.create`d).
     pub fn setKeys(fs: *Fs, keys: *aacs.Keys) void {
         keys.setPlaylist(null);

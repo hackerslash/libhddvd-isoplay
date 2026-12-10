@@ -77,10 +77,6 @@ pub const Parts = struct {
     }
 };
 
-pub fn isAbsolute(s: []const u8) bool {
-    return Parts.parse(s).scheme != null;
-}
-
 /// RFC 3986 §5.2.4: removes "." and ".." segments.
 fn removeDots(gpa: std.mem.Allocator, path: []const u8) ![]u8 {
     var out: std.ArrayList(u8) = .empty;

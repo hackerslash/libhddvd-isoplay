@@ -79,11 +79,6 @@ pub const Frame = struct {
         gpa.destroy(f);
     }
 
-    /// True if only the caller holds it (the overlay is done with it).
-    pub fn unshared(f: *Frame) bool {
-        return f.refs.load(.acquire) == 1;
-    }
-
     fn tileRect(f: *const Frame, tx: u32, ty: u32) Rect {
         const r: Rect = .{ .x = @intCast(tx * tile), .y = @intCast(ty * tile), .w = tile, .h = tile };
         return r.intersect(f.canvas.bounds()).?;
@@ -185,15 +180,7 @@ pub fn punch(px: []u8, pitch: usize, bpp: usize, alpha_of: usize, at: Rect, clea
     }
 }
 
-/// Like `punch` for a separate alpha plane (YUVA regions).
-pub fn punchPlane(alpha: []u8, pitch: usize, at: Rect, clears: []const ClearRect, sub_video: bool) void {
-    punch(alpha, pitch, 1, 0, at, clears, sub_video);
-}
-
 // ---- the cursor ---------------------------------------------------------------------------------------------
-
-/// The maximum size of a cursor image (Vol. 1 §4.3.13.3.1).
-pub const max_cursor = 256;
 
 /// A refcounted cursor image.
 pub const Image = struct {

@@ -1657,10 +1657,6 @@ const MV = struct {
     }
 };
 
-const layout_members = [_]js.Member{
-    js.prop("changing", L(true).changing, null),
-};
-
 const main_video_class: js.Class = .{
     .name = "MainVideo",
     .members = &.{
