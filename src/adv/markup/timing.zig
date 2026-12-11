@@ -311,7 +311,7 @@ const Builder = struct {
         n.* = .{ .kind = kind, .dom = d, .order = b.order };
         b.order += 1;
         try b.tm.nodes.append(b.tm.gpa, n);
-        n.dur = if (d.attr("dur")) |v| b.offset(v) else null;
+        n.dur = if (d.attr("dur")) |v| b.duration(v) else null;
         n.begin = try b.when(d.attr("begin"), in_par);
         n.end = try b.when(d.attr("end"), in_par);
         n.seq = if (d.attr("timeContainer")) |tc| std.mem.eql(u8, std.mem.trim(u8, tc, " "), "seq") else kind == .seq;
@@ -382,6 +382,14 @@ const Builder = struct {
             .linear = !std.mem.eql(u8, calc, "discrete"),
             .props = props.items,
         });
+    }
+
+    /// A dur: one shorter than a tick (dur="1ms" on the page clock) still lasts one, so its cue starts and
+    /// raises its events; at zero ticks it would never start.
+    fn duration(b: *Builder, v: []const u8) ?i64 {
+        const x = b.offset(v) orelse return null;
+        const d = parseTime(v).?;
+        return if (x == 0 and (d.secs > 0 or d.frames > 0)) 1 else x;
     }
 
     fn offset(b: *Builder, v: []const u8) ?i64 {
@@ -852,6 +860,18 @@ test "title clock: par, seq, set and animate, priorities, seeks" {
     // A seek back replays.
     h.tick(30);
     try testing.expect(!a.style.display);
+}
+
+test "a cue shorter than a tick still raises its events" {
+    var h = try Harness.init(test_head ++
+        \\<timing clock="application"><par>
+        \\ <cue select="id('d')" begin="1s" dur="1ms"><event name="gotFocus"/></cue>
+        \\</par></timing></head><body><div id="d"/></body></root>
+    );
+    defer h.deinit();
+    h.tick(60);
+    try testing.expectEqual(@as(usize, 1), h.tm.events.items.len);
+    try testing.expectEqualStrings("gotFocus", h.tm.events.items[0].name);
 }
 
 test "inline timing, clockDivisor, events and links" {
