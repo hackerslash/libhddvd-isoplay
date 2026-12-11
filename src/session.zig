@@ -262,6 +262,12 @@ pub const Session = struct {
         s.sub_track = null;
         s.sub_visible = true;
         try s.startApps(&kept);
+        // The new playlist plays from its First Play: a pause the old playlist's applications
+        // commanded (a logo app pauses before loading the real playlist) does not carry over.
+        if (s.paused) {
+            s.setPaused(false);
+            s.emit(.{ .pause = false });
+        }
     }
 
     fn load(s: *Session, fs: *vfs.Fs) !void {
