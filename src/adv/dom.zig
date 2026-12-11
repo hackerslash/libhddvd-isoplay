@@ -481,15 +481,20 @@ const Parser = struct {
                 if (cur.type != .document) {
                     pending_text.clearRetainingCapacity();
                     try decodeText(p.gpa, p.s[text_start..j], false, &pending_text);
-                    const t = try p.doc.createText(.text, pending_text.items);
-                    cur.appendChild(t);
+                    // Insignificant whitespace between elements is no text node: markup documents are
+                    // pretty-printed indented, and disc scripts read childNodes as elements only.
+                    if (std.mem.trim(u8, pending_text.items, " \t\r\n").len > 0) {
+                        const t = try p.doc.createText(.text, pending_text.items);
+                        cur.appendChild(t);
+                    }
                 }
                 continue;
             }
             if (p.startsWith("<!--")) {
                 const start = p.i + 4;
                 try p.skipPast("-->");
-                if (cur.type != .document or true) {
+                // Nor is a comment inside an element a node: disc scripts walk childNodes assuming neither.
+                if (cur.type == .document) {
                     const c = try p.doc.createText(.comment, p.s[start .. p.i - 3]);
                     cur.appendChild(c);
                 }
@@ -878,6 +883,18 @@ test "parse namespaces, attributes, entities and mixed content" {
     try testing.expectEqualStrings("x < y<raw>", t);
     try testing.expect(root.child("urn:s", "q") != null);
     try testing.expectEqual(d.getElementById("r"), root);
+}
+
+test "whitespace and comments between elements are no nodes" {
+    const d = try parse(testing.allocator, "<a>\n  <!-- note -->\n  <b/>\n  <c>text</c>\n</a>", null);
+    defer d.destroy();
+    const a = d.root().?;
+    // The first child is the first element, not the indentation or comment before it (disc scripts read
+    // childNodes as elements only, e.g. a menu's render styles).
+    try testing.expectEqual(a.child("", "b"), a.first);
+    const t = try a.child("", "c").?.text(testing.allocator);
+    defer testing.allocator.free(t);
+    try testing.expectEqualStrings("text", t);
 }
 
 test "malformed documents are rejected with a line number" {

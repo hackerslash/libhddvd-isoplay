@@ -1549,7 +1549,7 @@ test "DOM Level 2 Core" {
         \\assertEq(x.getAttribute("id"), "1"); assertEq(x.getAttribute("none"), "");
         \\assertEq(x.getAttributeNS("urn:a", "k"), "v"); assert(x.hasAttributeNS("urn:a", "k"));
         \\assertEq(x.attributes.length, 2); assertEq(x.attributes.getNamedItem("id").value, "1");
-        \\var t = x.firstChild; assertEq(t.nodeType, 3); assertEq(t.data, "t"); assertEq(t.nextSibling.nodeType, 8);
+        \\var t = x.firstChild; assertEq(t.nodeType, 3); assertEq(t.data, "t"); assertEq(t.nextSibling.tagName, "y");
         \\// getElementById only for markup files (Table Z.12.5-1).
         \\assertEq(doc.getElementById("1"), null);
         \\// Live lists.
