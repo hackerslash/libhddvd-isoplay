@@ -157,23 +157,23 @@ fn parseMenus(a: std.mem.Allocator, b: []const u8, ut: usize) Error![]nav.MenuLu
     return lus;
 }
 
-/// Lists the EVO files `fmt` (with a trailing {d:0>2} counter) until one is missing.
-fn findEvos(a: std.mem.Allocator, fs: *vfs.Fs, comptime fmt: []const u8, args: anytype) Error![][]u8 {
+/// The EVO files of `names` (HVDVD_TS's entries) named `prefix` plus a two-digit counter, in counter order.
+/// The counter can skip numbers (a VMGM with only HV000M02.EVO), so every number is checked.
+fn findEvos(a: std.mem.Allocator, names: []const []const u8, prefix: []const u8) Error![][]u8 {
     var paths: std.ArrayList([]u8) = .empty;
     var n: u32 = 1;
     while (n < 100) : (n += 1) {
-        const p = try std.fmt.allocPrint(a, fmt, args ++ .{n});
-        var f = fs.openFile(p) catch |err| switch (err) {
-            error.NotFound => break,
-            else => return err,
+        var buf: [16]u8 = undefined;
+        const want = std.fmt.bufPrint(&buf, "{s}{d:0>2}.EVO", .{ prefix, n }) catch unreachable;
+        for (names) |name| if (std.ascii.eqlIgnoreCase(name, want)) {
+            try paths.append(a, try std.fmt.allocPrint(a, "HVDVD_TS/{s}", .{name}));
+            break;
         };
-        f.close();
-        try paths.append(a, p);
     }
     return paths.items;
 }
 
-fn loadVts(a: std.mem.Allocator, fs: *vfs.Fs, vtsn: u16) Error!nav.Vts {
+fn loadVts(a: std.mem.Allocator, fs: *vfs.Fs, names: []const []const u8, vtsn: u16) Error!nav.Vts {
     const name = try std.fmt.allocPrint(a, "HVDVD_TS/HV{d:0>3}I01.IFO", .{vtsn});
     const b = (try fs.readFile(a, name)) orelse return error.BadIfo;
     if (b.len < 2048 or !std.mem.eql(u8, b[0..12], "STANDARD-VTS")) return error.BadIfo;
@@ -207,8 +207,8 @@ fn loadVts(a: std.mem.Allocator, fs: *vfs.Fs, vtsn: u16) Error!nav.Vts {
         .title_pgcs = pgcs,
         .ptts = ptts,
         .menus = if (menu_ut != 0) try parseMenus(a, b, menu_ut) else &.{},
-        .title_evos = try findEvos(a, fs, "HVDVD_TS/HV{d:0>3}T{d:0>2}.EVO", .{vtsn}),
-        .menu_evos = try findEvos(a, fs, "HVDVD_TS/HV{d:0>3}M{d:0>2}.EVO", .{vtsn}),
+        .title_evos = try findEvos(a, names, try std.fmt.allocPrint(a, "HV{d:0>3}T", .{vtsn})),
+        .menu_evos = try findEvos(a, names, try std.fmt.allocPrint(a, "HV{d:0>3}M", .{vtsn})),
     };
 
     // Stream languages (VTSI_MAT): audio attributes 8 x 8 B at 538, sub-picture 32 x 6 B at 604.
@@ -261,11 +261,12 @@ pub fn loadDisc(gpa: std.mem.Allocator, fs: *vfs.Fs) Error!nav.Disc {
     if (fp_off != 0) d.fp_pgc = try parsePgc(a, vmg, fp_off, 1 << 63);
     const vmgm_ut = @as(usize, try be32(vmg, 200)) * sector;
     if (vmgm_ut != 0) d.vmgm = try parseMenus(a, vmg, vmgm_ut);
-    d.vmgm_evos = try findEvos(a, fs, "HVDVD_TS/HV000M{d:0>2}.EVO", .{});
+    const names = try fs.listDir(a, "HVDVD_TS");
+    d.vmgm_evos = try findEvos(a, names, "HV000M");
 
     const n_vts = (try be16(vmg, 62)) & 0x1ff;
     d.vts = try a.alloc(nav.Vts, n_vts);
-    for (d.vts, 0..) |*v, i| v.* = try loadVts(a, fs, @intCast(i + 1));
+    for (d.vts, 0..) |*v, i| v.* = try loadVts(a, fs, names, @intCast(i + 1));
 
     const tt_srpt = @as(usize, try be32(vmg, 196)) * sector;
     const n_titles = try be16(vmg, tt_srpt);
@@ -345,6 +346,19 @@ fn testPgci() [400]u8 {
     put32(&b, 372 + 20, 299);
     put16(&b, 372 + 24, 0x1001);
     return b;
+}
+
+test "EVO files are found across gaps in their numbering" {
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    const names: []const []const u8 = &.{ "HV000I01.IFO", "hv000m02.evo", "HV001T03.EVO", "HV001T01.EVO", "HV001M01.EVO" };
+    const vmgm = try findEvos(arena.allocator(), names, "HV000M");
+    try std.testing.expectEqual(1, vmgm.len);
+    try std.testing.expectEqualStrings("HVDVD_TS/hv000m02.evo", vmgm[0]);
+    const tt = try findEvos(arena.allocator(), names, "HV001T");
+    try std.testing.expectEqual(2, tt.len);
+    try std.testing.expectEqualStrings("HVDVD_TS/HV001T01.EVO", tt[0]);
+    try std.testing.expectEqualStrings("HVDVD_TS/HV001T03.EVO", tt[1]);
 }
 
 test "parse a PGC" {
