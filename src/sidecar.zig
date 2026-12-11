@@ -185,7 +185,7 @@ pub const Sidecar = struct {
 
     fn run(x: *Sidecar) void {
         var buf: [64 * sector]u8 = undefined;
-        var units: [32]struct { data: std.ArrayList(u8) = .empty, pts: u64 = 0, done: bool = false } = @splat(.{});
+        var units: [32]struct { data: std.ArrayList(u8) = .empty, pts: u64 = 0 } = @splat(.{});
         defer for (&units) |*u| u.data.deinit(gpa);
         var hli_asm: hli.Assembler = .{};
         var serial: u32 = 0;
@@ -198,10 +198,7 @@ pub const Sidecar = struct {
             }
             if (x.serial != serial) {
                 serial = x.serial;
-                for (&units) |*u| {
-                    u.data.clearRetainingCapacity();
-                    u.done = false;
-                }
+                for (&units) |*u| u.data.clearRetainingCapacity();
                 hli_asm.reset();
                 last_pts = 0;
             }
@@ -224,11 +221,10 @@ pub const Sidecar = struct {
                 const st: u5 = @intCast(i);
                 if (want & (@as(u32, 1) << st) == 0) continue;
                 const u = &units[st];
-                if (u.done or u.data.items.len == 0) continue;
+                if (u.data.items.len == 0) continue;
                 const size = spu.unitSize(u.data.items) orelse continue;
-                if (u.data.items.len < size or size < 4) continue;
-                u.done = true;
-                x.decode(serial, u.data.items[0..size], u.pts, st, &palette);
+                if (u.data.items.len < size) continue;
+                if (size >= 4) x.decode(serial, u.data.items[0..size], u.pts, st, &palette);
                 u.data.clearRetainingCapacity();
             }
             if (n == 0) {
@@ -245,17 +241,15 @@ pub const Sidecar = struct {
                 const u = &units[pkt.stream];
                 if (pkt.pts) |p| {
                     u.data.clearRetainingCapacity();
-                    u.done = false;
                     u.pts = p;
                 } else if (u.data.items.len == 0) continue;
                 u.data.appendSlice(gpa, pkt.data) catch continue;
                 const size = spu.unitSize(u.data.items) orelse continue;
                 if (u.data.items.len < size) continue;
                 // Not collected yet: keep the unit for the decode above once its stream is.
-                if (size >= 4 and want & (@as(u32, 1) << pkt.stream) != 0) {
-                    x.decode(serial, u.data.items[0..size], u.pts, pkt.stream, &palette);
-                    u.data.clearRetainingCapacity();
-                }
+                if (want & (@as(u32, 1) << pkt.stream) == 0) continue;
+                if (size >= 4) x.decode(serial, u.data.items[0..size], u.pts, pkt.stream, &palette);
+                u.data.clearRetainingCapacity();
             }
         }
     }
