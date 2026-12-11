@@ -302,9 +302,14 @@ pub const Standard = struct {
         s.paused = on;
     }
 
+    /// Whether a time search would be carried out: in a title, unless the disc forbids it there (a warning).
+    pub fn canSeek(s: *Standard) bool {
+        return !s.vm.inMenu() and s.vm.uopAllowed(Uop.time_ptt_search, s.side.uopMask());
+    }
+
     /// Time search within the current title (ms).
     pub fn seek(s: *Standard, ms: u64) void {
-        if (s.vm.inMenu() or !s.vm.uopAllowed(Uop.time_ptt_search, s.side.uopMask())) return;
+        if (!s.canSeek()) return;
         const p = s.vm.pgc() orelse return;
         var left: i64 = @intCast(ms * 1000);
         for (p.cells, 1..) |c, n| {

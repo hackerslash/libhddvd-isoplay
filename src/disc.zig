@@ -94,6 +94,11 @@ pub const Disc = union(enum) {
         if (d == .adv) d.adv.setVolume(volume, muted);
     }
 
+    /// Advanced Content leaves seeking to the host.
+    pub fn canSeek(d: Disc) bool {
+        return if (d == .std) d.std.canSeek() else true;
+    }
+
     pub fn seek(d: Disc, t: u64) void {
         switch (d) {
             inline else => |s| s.seek(t),

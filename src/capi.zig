@@ -280,6 +280,11 @@ export fn hddvd_set_pts(h: *Handle, pts: u64) void {
     h.d.setPts(pts);
 }
 
+/// 0 while the disc forbids seeking and chapter skips (a warning it plays first), else 1.
+export fn hddvd_can_seek(h: *Handle) c_int {
+    return @intFromBool(h.d.canSeek());
+}
+
 export fn hddvd_play_ended(h: *Handle) void {
     h.d.playEnded();
 }

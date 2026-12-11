@@ -128,6 +128,7 @@ int hddvd_tracks(hddvd_t *h, hddvd_track_t *out, int max);
 /* What the host's player is doing. */
 void hddvd_set_pts(hddvd_t *h, uint64_t pts);  /* 90 kHz timestamp shown, of the EVOB last played */
 void hddvd_play_ended(hddvd_t *h);
+int hddvd_can_seek(hddvd_t *h);  /* 0 while the disc forbids seeking and chapter skips (a warning), else 1 */
 void hddvd_set_paused(hddvd_t *h, int on);
 void hddvd_set_volume(hddvd_t *h, float volume, int muted);  /* for menu sounds; 1.0 = 100 % */
 
