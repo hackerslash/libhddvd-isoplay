@@ -322,7 +322,7 @@ pub const Script = struct {
         // The Application object's members, `application` among them.
         try cx.defineMembers(g, &application_members);
         s.parser_obj = try cx.wrapAs(xml_api.Parser, &xml_api.Parser.js_class, &s.parser);
-        try cx.defineValue(g, "XMLParser", cx.dup(s.parser_obj), 0);
+        try cx.defineValue(g, "XMLParser", cx.dup(s.parser_obj), c.JS_PROP_WRITABLE | c.JS_PROP_ENUMERABLE | c.JS_PROP_CONFIGURABLE);
         try api.setup(s, g);
     }
 
