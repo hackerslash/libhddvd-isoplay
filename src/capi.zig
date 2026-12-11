@@ -156,7 +156,8 @@ export fn hddvd_next_due(h: *Handle) i64 {
 }
 
 /// Copies the graphics plane (width x height, premultiplied BGRA) into `bgra` (stride in bytes). Returns 0 if
-/// nothing is visible, else bit 0 (anything visible) and bit 1 (the applications drew something: a menu).
+/// nothing is visible, else bit 0 (anything visible), bit 1 (the applications drew something: a menu) and bit 2
+/// (the disc takes the mouse).
 export fn hddvd_render(h: *Handle, bgra: [*]u8, stride: usize) c_int {
     const r = h.d.render() orelse return 0;
     const f = r.frame;
@@ -173,7 +174,7 @@ export fn hddvd_render(h: *Handle, bgra: [*]u8, stride: usize) c_int {
             any = any or p[3] != 0;
         }
     }
-    return @as(c_int, @intFromBool(any)) | @as(c_int, @intFromBool(r.graphics)) << 1;
+    return @as(c_int, @intFromBool(any)) | @as(c_int, @intFromBool(r.graphics)) << 1 | @as(c_int, @intFromBool(r.mouse)) << 2;
 }
 
 /// The next instruction for the host's player; 0 when there is none.

@@ -626,12 +626,12 @@ pub const Session = struct {
 
     /// Draws the graphics plane, with the sub-picture under it (RGBA, premultiplied alpha), and returns it;
     /// `graphics` tells whether the applications drew anything (a menu), not just a subtitle.
-    pub fn render(s: *Session) ?struct { frame: *planes.Frame, graphics: bool } {
+    pub fn render(s: *Session) ?struct { frame: *planes.Frame, graphics: bool, mouse: bool } {
         const f = s.frame orelse return null;
         s.eng.render(f);
         const graphics = f.occupied.count() > 0;
         if (s.span != null and s.side.drawUnder(&f.canvas, s.pts, null) != 0) f.finish(); // so reset clears it too
-        return .{ .frame = f, .graphics = graphics };
+        return .{ .frame = f, .graphics = graphics, .mouse = s.eng.cursor.enabled };
     }
 
     fn runCommands(s: *Session) void {

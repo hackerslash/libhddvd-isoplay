@@ -620,13 +620,14 @@ pub const Standard = struct {
     }
 
     /// Draws the graphics plane: the subtitle and the menu buttons, the selected one highlighted.
-    pub fn render(s: *Standard) ?struct { frame: *planes.Frame, graphics: bool } {
+    pub fn render(s: *Standard) ?struct { frame: *planes.Frame, graphics: bool, mouse: bool } {
         const f = s.frame;
         f.reset();
         const hl = s.highlight();
         _ = s.side.drawUnder(&f.canvas, s.pts, if (hl) |*x| x else null);
         f.finish();
-        return .{ .frame = f, .graphics = s.buttonsUsable() };
+        const usable = s.buttonsUsable();
+        return .{ .frame = f, .graphics = usable, .mouse = usable };
     }
 
     pub fn info(s: *const Standard) session.Info {

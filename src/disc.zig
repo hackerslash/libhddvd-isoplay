@@ -45,11 +45,11 @@ pub const Disc = union(enum) {
         };
     }
 
-    pub const Rendered = struct { frame: *planes.Frame, graphics: bool };
+    pub const Rendered = struct { frame: *planes.Frame, graphics: bool, mouse: bool };
 
     pub fn render(d: Disc) ?Rendered {
         return switch (d) {
-            inline else => |s| if (s.render()) |r| .{ .frame = r.frame, .graphics = r.graphics } else null,
+            inline else => |s| if (s.render()) |r| .{ .frame = r.frame, .graphics = r.graphics, .mouse = r.mouse } else null,
         };
     }
 

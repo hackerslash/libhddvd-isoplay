@@ -107,7 +107,8 @@ void hddvd_interrupt(hddvd_t *h, int ms);
 int hddvd_step(hddvd_t *h);
 int64_t hddvd_next_due(hddvd_t *h);
 /* Copies the graphics plane (width x height, premultiplied BGRA) into bgra. Returns 0 if nothing is
- * visible, else bit 0 (anything visible) and bit 1 (the applications drew something: a menu). */
+ * visible, else bit 0 (anything visible), bit 1 (the applications drew something: a menu) and bit 2 (the
+ * disc takes the mouse: its script enabled the cursor, or a Standard Content menu's buttons). */
 int hddvd_render(hddvd_t *h, void *bgra, size_t stride);
 /* The next instruction for the host's player; 0 when there is none. */
 int hddvd_take(hddvd_t *h, hddvd_out_t *out);
