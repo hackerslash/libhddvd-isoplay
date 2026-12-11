@@ -59,7 +59,7 @@ pub const App = struct {
 /// The applications' states before scripts can change them: valid in the segment's period, active there when
 /// autorun; only autorun segments load their resources.
 pub fn defaultApps(title: *const xpl.Title, t: u64, out: []App) void {
-    for (title.apps, out) |a, *o| {
+    for (title.apps[0..@min(title.apps.len, out.len)], out) |a, *o| {
         const end = a.title_end orelse title.duration;
         const valid = t >= a.title_begin and t < end;
         o.* = .{ .state = if (!valid) .invalid else if (a.autorun) .active else .valid, .eligible = a.autorun };
@@ -454,6 +454,17 @@ test "resources follow the Title Timeline" {
     try testing.expectEqualStrings("PNG", m.lookup("file:///dvddisc/ADV_OBJ/t.png").?);
     try testing.expect(m.allLoaded(&.{ "file:///dvddisc/ADV_OBJ/m.aca", "file:///dvddisc/ADV_OBJ/t.png" }));
     try testing.expect(!m.allLoaded(&.{"file:///dvddisc/ADV_OBJ/b.aca"}));
+}
+
+test "defaultApps with an out buffer shorter than the title's segments" {
+    const gpa = testing.allocator;
+    var pl = try xpl.parse(gpa, test_xpl);
+    defer pl.deinit();
+    var one: [1]App = undefined;
+    var two: [2]App = undefined;
+    defaultApps(&pl.titles[0], 0, &two);
+    defaultApps(&pl.titles[0], 0, &one);
+    try testing.expectEqual(two[0], one[0]);
 }
 
 test "multiplexed copies that cannot be used, and failures" {

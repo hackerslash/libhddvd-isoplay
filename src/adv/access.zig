@@ -40,6 +40,8 @@ pub const Access = struct {
     menu_language: []u8,
     /// Applications of the current title already checked (debug), and the Playlist Application.
     checked: std.DynamicBitSetUnmanaged = .{},
+    /// Scratch for one title's application states, grown to its segment count (held under lock).
+    apps_buf: []resman.App = &.{},
     checked_playlist: bool = false,
     /// Told of each resource that could not be loaded (the player tells the applications), on the demux thread.
     on_missing: ?struct { ctx: *anyopaque, f: *const fn (*anyopaque, []const u8) void } = null,
@@ -185,6 +187,7 @@ pub const Access = struct {
         a.res.deinit();
         a.store.deinit();
         a.checked.deinit(gpa);
+        gpa.free(a.apps_buf);
         gpa.free(a.menu_language);
         gpa.destroy(a);
     }
@@ -342,8 +345,18 @@ pub const Access = struct {
     }
 
     fn updateLocked(a: *Access, pl: *const xpl.Playlist, title: *const xpl.Title, first_play: bool, t: u64, jump: bool) void {
-        var apps_buf: [64]resman.App = undefined;
-        const apps = apps_buf[0..@min(title.apps.len, apps_buf.len)];
+        if (a.apps_buf.len < title.apps.len) {
+            const grown = gpa.alloc(resman.App, title.apps.len) catch {
+                const apps = a.apps_buf;
+                resman.defaultApps(title, t, apps);
+                a.res.update(t, apps, jump, a.source());
+                a.checkApps(pl, title, first_play, apps);
+                return;
+            };
+            gpa.free(a.apps_buf);
+            a.apps_buf = grown;
+        }
+        const apps = a.apps_buf[0..title.apps.len];
         resman.defaultApps(title, t, apps);
         a.res.update(t, apps, jump, a.source());
         a.checkApps(pl, title, first_play, apps);
