@@ -229,7 +229,10 @@ pub const Session = struct {
         // Everything that can fail comes before the swap: s.pl owns the new playlist from there on.
         const frame, const new_uri = blk: {
             errdefer pl.deinit();
-            if (!s.acc.trusted and pl.streaming_buffer_kb != 0) return error.NotPermitted;
+            if (!s.acc.trusted and pl.streaming_buffer_kb != 0) {
+                log(&s.ctx, sys.MSG_DBG, @src(), "streaming buffer of %u KB ignored: content is not trusted", .{pl.streaming_buffer_kb});
+                pl.streaming_buffer_kb = 0;
+            }
             const f = try planes.Frame.create(gpa, pl.aperture_w, pl.aperture_h);
             errdefer f.unref();
             break :blk .{ f, try gpa.dupe(u8, u) };
@@ -291,7 +294,10 @@ pub const Session = struct {
         defer gpa.free(pl_bytes);
         var pl = try xpl.parse(gpa, aca.unwrap(pl_bytes));
         errdefer pl.deinit();
-        if (!acc.trusted and pl.streaming_buffer_kb != 0) return error.NotPermitted;
+        if (!acc.trusted and pl.streaming_buffer_kb != 0) {
+            log(&s.ctx, sys.MSG_DBG, @src(), "streaming buffer of %u KB ignored: content is not trusted", .{pl.streaming_buffer_kb});
+            pl.streaming_buffer_kb = 0;
+        }
         const pl_uri = try std.fmt.allocPrint(gpa, "file:///dvddisc/{s}", .{path});
         errdefer gpa.free(pl_uri);
         fs.setPlaylist(uri_mod.fileName(pl_uri));
