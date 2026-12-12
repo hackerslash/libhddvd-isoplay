@@ -124,6 +124,7 @@ pub const Input = struct {
     x: i32 = 0,
     y: i32 = 0,
     pointer: bool = false,
+    seek: ?engine.UserSeek = null,
 };
 
 /// An event on its way through the applications (§8.3.6), owned by the queue it is in.

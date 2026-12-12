@@ -36,6 +36,8 @@ pub const Event = union(enum) {
     /// A user input key (Annex V).
     key_down: keys.Key,
     key_up: keys.Key,
+    /// Host time search, offered to applications as directional trick-play input.
+    user_seek: struct { key: keys.Key, time: u64 },
     /// A resource the File Cache could not load (its URI, owned: the engine frees it).
     resource_not_found: []u8,
     /// A subtitle track chosen in the player's own menu (VLC's), by track number; null: subtitles off.
@@ -44,12 +46,15 @@ pub const Event = union(enum) {
     user_audio: u8,
 };
 
+pub const UserSeek = struct { title: ?u16, time: u64 };
+
 /// From the engine to the demux.
 pub const Command = union(enum) {
     /// Plays the title with this index (Player.playlist.titles[n].jump).
     play_title: u16,
     /// Jumps within the current title to a title time (frames).
     jump: u64,
+    user_seek: UserSeek,
     /// Holds the Title Timeline (an application is shutting down, §8.4.7) or releases it.
     hold: bool,
     /// A key no application consumed: its default input handler (Annex V).
@@ -298,7 +303,7 @@ pub const Engine = struct {
                 e.jump_serial += 1;
             },
             .play_state => |p| e.play_state = p,
-            .mouse_move, .mouse_down, .mouse_up, .key_down, .key_up => {},
+            .mouse_move, .mouse_down, .mouse_up, .key_down, .key_up, .user_seek => {},
             .resource_not_found => |u| e.missing.append(e.gpa, u) catch e.gpa.free(u),
             .user_subtitle => |t| e.user_subtitle = t,
             .user_audio => |t| e.user_audio = t,

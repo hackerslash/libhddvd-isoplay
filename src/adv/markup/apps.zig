@@ -951,6 +951,10 @@ pub const Apps = struct {
         defer d.destroy();
         const in = d.input orelse return;
         if (d.prevented) return;
+        if (in.seek) |seek| {
+            if (s.eng) |e| e.command(.{ .user_seek = seek });
+            return;
+        }
         // The key's handler runs on key down (VK_MOUSE_1's is markup's, on key up).
         if (in.kind == .key_down and !in.pointer) player_api.defaultKey(s.world, in.key);
     }
@@ -1063,6 +1067,7 @@ pub const Apps = struct {
         }
         switch (ev) {
             .key_down, .key_up => |k| s.sendInput(e, .{ .kind = if (ev == .key_down) .key_down else .key_up, .key = k, .x = e.cursor.x, .y = e.cursor.y }),
+            .user_seek => |seek| s.sendInput(e, .{ .kind = .key_down, .key = seek.key, .x = e.cursor.x, .y = e.cursor.y, .seek = .{ .title = e.title, .time = seek.time } }),
             .mouse_move => {
                 s.updatePointer(e);
                 s.sendInput(e, .{ .kind = .cursor_move, .x = e.cursor.x, .y = e.cursor.y, .pointer = true });
@@ -1801,6 +1806,54 @@ test "an MNG object plays from its first frame whenever it is displayed" {
     now += 16_700;
     _ = e.step(now, 0);
     try testing.expectEqual(@as(?u32, 0), o.mng_frame);
+}
+
+test "host time search follows authored trick-play cancellation" {
+    const gpa = testing.allocator;
+    var pl = try xpl.parse(gpa,
+        \\<Playlist xmlns="http://www.dvdforum.org/2005/HDDVDVideo/Playlist" majorVersion="1" minorVersion="0">
+        \\ <Configuration><StreamingBuffer size="0"/><Aperture size="1920x1080"/></Configuration>
+        \\ <MediaAttributeList/>
+        \\ <TitleSet timeBase="60fps">
+        \\  <Title id="t1" titleNumber="1" titleDuration="00:01:00:00"/>
+        \\  <PlaylistApplication id="controls" src="file:///dvddisc/ADV_OBJ/search.xmf"/>
+        \\ </TitleSet>
+        \\</Playlist>
+    );
+    defer pl.deinit();
+    var files: Files = .{ .files = &.{
+        .{
+            "file:///dvddisc/ADV_OBJ/search.xmf",
+            \\<Application xmlns="http://www.dvdforum.org/2005/HDDVDVideo/Manifest" id="search">
+            \\ <Region x="0" y="0" width="100" height="100"/>
+            \\ <Script src="search.js"/>
+            \\</Application>
+        },
+        .{
+            "file:///dvddisc/ADV_OBJ/search.js",
+            \\var blockSearch = true;
+            \\addEventListener("controller_key_down", function (e) {
+            \\  if (e.key === e.VK_ENTER) blockSearch = false;
+            \\  if (blockSearch && (e.key === e.VK_FF || e.key === e.VK_FR)) e.preventDefault();
+            \\}, false);
+        },
+    } };
+    var e = engine.Engine.init(gpa, 1920, 1080, 60);
+    defer e.deinit();
+    e.setScene(try Apps.create(gpa, .{ .pl = &pl, .loader = .{ .ctx = &files, .read = Files.read }, .menu_language = "en" }, 1920, 1080), 0);
+    try e.post(.{ .title_begin = .{ .title = 0, .duration = 3600 } });
+    _ = e.step(0, 0);
+
+    try e.post(.{ .user_seek = .{ .key = keys.ff, .time = 600 } });
+    try e.post(.{ .user_seek = .{ .key = keys.fr, .time = 60 } });
+    _ = e.step(20_000, 120);
+    try testing.expectEqual(@as(usize, 0), e.outbox.items.len);
+
+    try e.post(.{ .key_down = keys.enter });
+    try e.post(.{ .user_seek = .{ .key = keys.ff, .time = 600 } });
+    _ = e.step(40_000, 120);
+    try testing.expectEqual(@as(usize, 1), e.outbox.items.len);
+    try testing.expectEqual(engine.UserSeek{ .title = 0, .time = 600 }, e.outbox.items[0].user_seek);
 }
 
 test "scripts: lifecycle, events, input and the Animated Property API" {
