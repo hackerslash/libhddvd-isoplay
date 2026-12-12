@@ -493,8 +493,8 @@ const Ctx = struct {
             var ch = e.node.first;
             while (ch) |n| : (ch = n.next) c.collectNode(&items, n, e);
         }
-        const single = text != null and !std.mem.eql(u8, e.node.attr("mode") orelse "singleline", "multiline");
-        const wrap = s.wrap and !single;
+        const multiline_input = text != null and std.mem.eql(u8, e.node.attr("mode") orelse "", "multiline");
+        const wrap = s.wrap and (text == null or multiline_input);
         c.bidiLevels(items.items, para);
 
         // Measure.
@@ -572,8 +572,10 @@ const Ctx = struct {
             while (vis_end > i and isSpace(items.items[vis_end - 1].cp)) vis_end -= 1;
             const line = items.items[i..vis_end];
             const m = c.lineMetrics(e, line, vertical);
-            // §7.3.2.4: a line that does not fit in the extent left ends the paragraph.
-            if (avail_h) |ah| if (y - box.y + m.h > ah + 0.01) break;
+            // Keep the full baseline spacing inside a multiline input. At the bottom, the
+            // unused font leading can fall beyond the box if the ascent and descent still fit.
+            const trailing_leading = if (multiline_input and s.lineHeight == null) m.trailing_leading else 0;
+            if (avail_h) |ah| if (y - box.y + m.h - trailing_leading > ah + 0.01) break;
             var lw: f32 = 0;
             for (line, 0..) |it, k| lw += it.adv + (if (k + 1 < line.len) it.kern else 0);
             const slack = @max(0, limit - lw);
@@ -588,7 +590,8 @@ const Ctx = struct {
             i = next;
             first = false;
         }
-        return y - box.y;
+        const extent = y - box.y;
+        return if (multiline_input) @min(extent, avail_h orelse extent) else extent;
     }
 
     /// The bidi levels of a paragraph's items (UAX #9; a U+2029 ends a bidi paragraph).
@@ -607,7 +610,7 @@ const Ctx = struct {
         for (items, lv) |*it, l| it.level = l;
     }
 
-    const LineMetrics = struct { h: f32, baseline: f32 };
+    const LineMetrics = struct { h: f32, baseline: f32, trailing_leading: f32 };
 
     /// A line's extent along the block progression, and its baseline from its before edge (horizontal text).
     fn lineMetrics(c: *Ctx, block_elem: *Elem, line: []const Item, vertical: bool) LineMetrics {
@@ -637,7 +640,8 @@ const Ctx = struct {
         };
         const natural = asc + desc + gap;
         const h = block_elem.style.lineHeight orelse natural;
-        return .{ .h = h, .baseline = (h - (asc + desc)) / 2 + asc };
+        const half_leading = (h - (asc + desc)) / 2;
+        return .{ .h = h, .baseline = half_leading + asc, .trailing_leading = @max(0, half_leading) };
     }
 
     /// Emits a line's runs in visual order (UAX #9 L2) in its rectangle `r` (region coordinates): from the left,
@@ -1062,6 +1066,43 @@ test "input values, preserved space, br and spans" {
     try testing.expectEqual(el(p, "s"), runs[3].elem); // the span's run, at its size
     try testing.expectEqual(@as(f32, 50), runs[3].sy);
     try testing.expectEqual(@as(f32, 60), runs[3].x);
+}
+
+test "multiline inputs fit text without requiring trailing font leading" {
+    const gpa = testing.allocator;
+    const bytes = try font_mod.testFontWithLineGap(gpa, 200);
+    defer gpa.free(bytes);
+    const f = try Font.create(gpa, bytes);
+    defer f.destroy();
+    var tr: TestRes = .{ .font = f };
+    const p = try testPage(
+        \\<root xmlns="http://www.dvdforum.org/2005/ihd" xmlns:style="http://www.dvdforum.org/2005/ihd#style"
+        \\      xmlns:state="http://www.dvdforum.org/2005/ihd#state" xml:lang="en"><body>
+        \\<div style:position="absolute" style:width="14px" style:height="23px">
+        \\ <input id="result" mode="multiline" style:fontSize="10px" state:value="AA AA AA"/>
+        \\</div>
+        \\<div style:position="absolute" style:x="20px" style:width="14px" style:height="22px">
+        \\ <input id="tight" mode="multiline" style:fontSize="10px" state:value="AA AA"/>
+        \\</div>
+        \\<div style:position="absolute" style:x="40px" style:width="14px" style:height="23px">
+        \\ <input id="explicit" mode="multiline" style:fontSize="10px" style:lineHeight="12px" state:value="AA AA"/>
+        \\</div>
+        \\</body></root>
+    );
+    defer p.destroy();
+    var lay = Layout.init(gpa);
+    defer lay.deinit();
+    lay.run(p, tr.res(), 1920, 1080);
+    const runs = lay.runs.items;
+    try testing.expectEqual(4, runs.len);
+    const result = el(p, "result");
+    try testing.expectEqual(result, runs[0].elem);
+    try testing.expectEqual(result, runs[1].elem);
+    try testing.expectEqual(2, runs[1].glyphs.len);
+    try testing.expectEqual(@as(f32, 12), runs[1].baseline - runs[0].baseline);
+    try testing.expectEqual(@as(f32, 23), result.box.h);
+    try testing.expectEqual(el(p, "tight"), runs[2].elem);
+    try testing.expectEqual(el(p, "explicit"), runs[3].elem);
 }
 
 test "writing modes: rl-tb flow, anchors and edges" {
