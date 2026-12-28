@@ -48,6 +48,10 @@ pub const Out = union(enum) {
     step: i8,
     /// Standard Content: the angle (1-based) now playing.
     angle: u8,
+    /// An arrow key the disc made no use of.
+    key: u8,
+    /// An application refused a user seek.
+    seek_refused,
 };
 
 /// An audio or subtitle stream of what plays, for the host's track menu. `stream` is as `Out.audio_stream` and
@@ -588,6 +592,7 @@ pub const Session = struct {
     }
 
     pub fn post(s: *Session, ev: engine.Event) void {
+        if (!s.has_apps and ev == .key_down and keys.isArrow(ev.key_down)) return s.emit(.{ .key = ev.key_down });
         s.eng.post(ev) catch {};
     }
 
@@ -665,14 +670,15 @@ pub const Session = struct {
             .jump => |t| s.seek(t),
             .user_seek => |j| {
                 const title: ?u16 = if (s.title) |i| @intCast(i) else null;
-                if (title == j.title) s.seek(j.time);
+                if (title == j.title) s.seek(j.time) else s.emit(.seek_refused);
             },
             .jump_title => |j| {
                 if (j.title >= s.pl.titles.len) continue;
                 if (s.title == j.title and !s.stopped) s.seek(j.time) else s.startTitle(j.title, j.time);
             },
             .hold => |on| s.held = on,
-            .default_key => {},
+            .seek_refused => s.emit(.seek_refused),
+            .default_key => |k| s.emit(.{ .key = k }),
             .pause => |on| {
                 s.setPaused(on);
                 s.emit(.{ .pause = on });

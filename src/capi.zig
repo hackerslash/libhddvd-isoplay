@@ -24,7 +24,7 @@ pub const Options = extern struct {
     no_menus: c_int = 0,
 };
 
-pub const OutKind = enum(c_int) { play = 1, blank = 2, pause = 3, stop = 4, audio_stream = 5, subtitle_stream = 6, mix = 7, speed = 8, step = 9, angle = 10 };
+pub const OutKind = enum(c_int) { play = 1, blank = 2, pause = 3, stop = 4, audio_stream = 5, subtitle_stream = 6, mix = 7, speed = 8, step = 9, angle = 10, key = 11, seek_refused = 12 };
 
 /// A changeLayout; scale_d 0: the default place.
 pub const Layout = extern struct { x: c_int, y: c_int, scale_n: c_int, scale_d: c_int, crop: [4]c_int };
@@ -221,6 +221,11 @@ export fn hddvd_take(h: *Handle, out: *Out) c_int {
             out.kind = @intFromEnum(OutKind.angle);
             out.value = a;
         },
+        .key => |k| {
+            out.kind = @intFromEnum(OutKind.key);
+            out.value = k;
+        },
+        .seek_refused => out.kind = @intFromEnum(OutKind.seek_refused),
         .audio_stream => |n| {
             out.kind = @intFromEnum(OutKind.audio_stream);
             out.value = n;
@@ -298,9 +303,14 @@ export fn hddvd_set_paused(h: *Handle, on: c_int) void {
     h.d.setPaused(on != 0);
 }
 
-/// A user seek in the current title, in frames.
+/// A seek in the current title, in frames, whatever the disc's applications say (the host's rewind).
 export fn hddvd_seek(h: *Handle, frames: u64) void {
     h.d.seek(frames);
+}
+
+/// A user seek in the current title, in frames, which the disc's applications may refuse.
+export fn hddvd_user_seek(h: *Handle, frames: u64) void {
+    h.d.userSeek(frames);
 }
 
 /// The host's track menu: kind HDDVD_OUT_AUDIO or HDDVD_OUT_SUBTITLE, a stream as hddvd_tracks gives it (0: subtitles off).

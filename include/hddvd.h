@@ -60,6 +60,8 @@ enum hddvd_out_kind {
     HDDVD_OUT_SPEED = 8,    /* play at value / 1000 times normal speed (1000: normal; negative: backwards) */
     HDDVD_OUT_STEP = 9,     /* from a pause, show the next (value 1) or previous (-1) frame */
     HDDVD_OUT_ANGLE = 10,   /* Standard Content: angle value (1-based) of the angle block now plays */
+    HDDVD_OUT_KEY = 11,     /* the disc made no use of arrow key value (Annex V): the player's to act on */
+    HDDVD_OUT_SEEK_REFUSED = 12, /* the disc refused a hddvd_user_seek: playback stays where it is */
 };
 
 /* A changeLayout: the video scaled by scale_n/scale_d with its origin at (x, y), showing crop (x, y, w, h) of
@@ -136,7 +138,8 @@ void hddvd_set_volume(hddvd_t *h, float volume, int muted);  /* for menu sounds;
 void hddvd_select(hddvd_t *h, int kind, int stream);  /* HDDVD_OUT_AUDIO/SUBTITLE/ANGLE, a stream from hddvd_tracks; 0: subtitles off */
 void hddvd_key(hddvd_t *h, int vk);             /* Annex V virtual key code */
 void hddvd_mouse(hddvd_t *h, int kind, int x, int y);  /* aperture pixels; kind 0 move, 1 down, 2 up */
-void hddvd_seek(hddvd_t *h, uint64_t frames);   /* user time search; Advanced Content may veto through FF/FR */
+void hddvd_seek(hddvd_t *h, uint64_t frames);   /* at once, without asking the disc */
+void hddvd_user_seek(hddvd_t *h, uint64_t frames);  /* the user's: Advanced Content may refuse it as it would FF/FR */
 int64_t hddvd_chapter_begin(hddvd_t *h, int n);  /* frames, or -1 */
 void hddvd_play_title(hddvd_t *h, int n, uint64_t frames);
 

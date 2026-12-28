@@ -55,9 +55,11 @@ pub const Command = union(enum) {
     /// Jumps within the current title to a title time (frames).
     jump: u64,
     user_seek: UserSeek,
+    /// An application refused a user seek.
+    seek_refused,
     /// Holds the Title Timeline (an application is shutting down, §8.4.7) or releases it.
     hold: bool,
-    /// A key no application consumed: its default input handler (Annex V).
+    /// An arrow key no application consumed, for the host.
     default_key: u8,
     /// Plays a title from a title time (Title.jump, Chapter.jump, Bookmark.jump).
     jump_title: struct { title: u16, time: u64 },
