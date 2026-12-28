@@ -950,9 +950,17 @@ pub const Apps = struct {
     fn finish(s: *Apps, d: *host.Delivery) void {
         defer d.destroy();
         const in = d.input orelse return;
+        if (in.seek) |seek| return s.answerSeek(seek, d.prevented);
         if (d.prevented) return;
         // The key's handler runs on key down (VK_MOUSE_1's is markup's, on key up).
         if (in.kind == .key_down and !in.pointer) player_api.defaultKey(s.world, in.key);
+    }
+
+    /// An application that took FF/FR to run its own trick play would allow the seek; one that only consumed it refuses.
+    fn answerSeek(s: *Apps, seek: host.Input.Seek, taken: bool) void {
+        const e = s.eng orelse return;
+        const allowed = player_api.undoTrick(s.world, seek.was) or !taken;
+        e.command(if (allowed) .{ .user_seek = seek.to } else .seek_refused);
     }
 
     fn processDelivery(s: *Apps, a: *App, d: *host.Delivery) void {
@@ -985,7 +993,10 @@ pub const Apps = struct {
             if (a.id.len > 0) a.id else a.src,
             if (out.stopped) "stopped by script" else if (out.prevented) "prevented by script" else if (consumed) "used by markup" else "not used",
         });
-        if (consumed) return d.destroy();
+        if (consumed) {
+            if (d.input) |in| if (in.seek) |seek| s.answerSeek(seek, true);
+            return d.destroy();
+        }
         if (s.next(d)) |b| {
             b.script.?.post(.{ .delivery = d }, .app, 0, null) catch {};
             return;
@@ -1063,6 +1074,7 @@ pub const Apps = struct {
         }
         switch (ev) {
             .key_down, .key_up => |k| s.sendInput(e, .{ .kind = if (ev == .key_down) .key_down else .key_up, .key = k, .x = e.cursor.x, .y = e.cursor.y }),
+            .user_seek => |seek| s.sendInput(e, .{ .kind = .key_down, .key = seek.key, .x = e.cursor.x, .y = e.cursor.y, .seek = .{ .to = .{ .title = e.title, .time = seek.time }, .was = player_api.trickPlay(s.world) } }),
             .mouse_move => {
                 s.updatePointer(e);
                 s.sendInput(e, .{ .kind = .cursor_move, .x = e.cursor.x, .y = e.cursor.y, .pointer = true });
@@ -1801,6 +1813,78 @@ test "an MNG object plays from its first frame whenever it is displayed" {
     now += 16_700;
     _ = e.step(now, 0);
     try testing.expectEqual(@as(?u32, 0), o.mng_frame);
+}
+
+test "host time search follows authored trick-play cancellation" {
+    const gpa = testing.allocator;
+    var pl = try xpl.parse(gpa,
+        \\<Playlist xmlns="http://www.dvdforum.org/2005/HDDVDVideo/Playlist" majorVersion="1" minorVersion="0">
+        \\ <Configuration><StreamingBuffer size="0"/><Aperture size="1920x1080"/></Configuration>
+        \\ <MediaAttributeList/>
+        \\ <TitleSet timeBase="60fps">
+        \\  <Title id="t1" titleNumber="1" titleDuration="00:01:00:00"/>
+        \\  <PlaylistApplication id="controls" src="file:///dvddisc/ADV_OBJ/search.xmf"/>
+        \\ </TitleSet>
+        \\</Playlist>
+    );
+    defer pl.deinit();
+    var files: Files = .{ .files = &.{
+        .{
+            "file:///dvddisc/ADV_OBJ/search.xmf",
+            \\<Application xmlns="http://www.dvdforum.org/2005/HDDVDVideo/Manifest" id="search">
+            \\ <Region x="0" y="0" width="100" height="100"/>
+            \\ <Script src="search.js"/>
+            \\</Application>
+        },
+        .{
+            "file:///dvddisc/ADV_OBJ/search.js",
+            \\var blockSearch = true, ownTrick = false;
+            \\addEventListener("controller_key_down", function (e) {
+            \\  if (e.key === e.VK_ENTER) blockSearch = false;
+            \\  if (e.key === e.VK_DOWN) { e.preventDefault(); return; }
+            \\  if (e.key === e.VK_UP) ownTrick = true;
+            \\  if (ownTrick && e.key === e.VK_FF) { Player.playlist.fastForward(2); e.preventDefault(); return; }
+            \\  if (blockSearch && (e.key === e.VK_FF || e.key === e.VK_FR)) e.preventDefault();
+            \\}, false);
+        },
+    } };
+    var e = engine.Engine.init(gpa, 1920, 1080, 60);
+    defer e.deinit();
+    e.setScene(try Apps.create(gpa, .{ .pl = &pl, .loader = .{ .ctx = &files, .read = Files.read }, .menu_language = "en" }, 1920, 1080), 0);
+    try e.post(.{ .title_begin = .{ .title = 0, .duration = 3600 } });
+    _ = e.step(0, 0);
+
+    try e.post(.{ .user_seek = .{ .key = keys.ff, .time = 600 } });
+    try e.post(.{ .user_seek = .{ .key = keys.fr, .time = 60 } });
+    _ = e.step(20_000, 120);
+    try testing.expectEqual(@as(usize, 2), e.outbox.items.len);
+    for (e.outbox.items) |c| try testing.expect(c == .seek_refused);
+    e.outbox.clearRetainingCapacity();
+
+    try e.post(.{ .key_down = keys.enter });
+    try e.post(.{ .user_seek = .{ .key = keys.ff, .time = 600 } });
+    _ = e.step(40_000, 120);
+    try testing.expectEqual(@as(usize, 1), e.outbox.items.len);
+    try testing.expectEqual(engine.UserSeek{ .title = 0, .time = 600 }, e.outbox.items[0].user_seek);
+    e.outbox.clearRetainingCapacity();
+
+    // An arrow goes back to the host only when nothing used it.
+    try e.post(.{ .key_down = keys.down });
+    try e.post(.{ .key_down = keys.left });
+    _ = e.step(60_000, 120);
+    try testing.expectEqual(@as(usize, 1), e.outbox.items.len);
+    try testing.expectEqual(keys.left, e.outbox.items[0].default_key);
+    e.outbox.clearRetainingCapacity();
+
+    // An application running its own fast forward gets the seek, not the speed.
+    try e.post(.{ .key_down = keys.up });
+    _ = e.step(80_000, 120);
+    e.outbox.clearRetainingCapacity();
+    try e.post(.{ .user_seek = .{ .key = keys.ff, .time = 900 } });
+    _ = e.step(100_000, 120);
+    const out = e.outbox.items;
+    try testing.expectEqual(@as(f64, 1), out[out.len - 2].speed);
+    try testing.expectEqual(engine.UserSeek{ .title = 0, .time = 900 }, out[out.len - 1].user_seek);
 }
 
 test "scripts: lifecycle, events, input and the Animated Property API" {

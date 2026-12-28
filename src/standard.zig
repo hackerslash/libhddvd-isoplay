@@ -78,6 +78,8 @@ pub const Standard = struct {
     pending: std.ArrayList(hli.Hli) = .empty,
     activated: u8 = 0,
     selection_ended: bool = false,
+    /// Buttons have appeared outside the menus: a game, whose arrow keys are never the player's.
+    game: bool = false,
     /// Bumped whenever the highlight changes.
     hl_gen: usize = 0,
     drawn: usize = 0,
@@ -360,6 +362,7 @@ pub const Standard = struct {
 
     fn key(s: *Standard, k: keys.Key) void {
         const uop = s.side.uopMask();
+        if (keys.isArrow(k) and s.hli == null and !s.game and !s.vm.inMenu()) return s.emit(.{ .key = k });
         switch (k) {
             keys.up => s.navigate(.up),
             keys.down => s.navigate(.down),
@@ -536,6 +539,7 @@ pub const Standard = struct {
             return;
         };
         s.hli = h;
+        if (!s.vm.inMenu()) s.game = true;
         s.activated = 0;
         s.selection_ended = false;
         s.hl_gen +%= 1;

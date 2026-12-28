@@ -71,6 +71,27 @@ fn normalSpeed(w: *World) void {
     if (w.eng) |e| e.command(.{ .speed = 1 });
 }
 
+pub const Trick = struct { state: u32, speed: ?f64, reverse: bool };
+
+pub fn trickPlay(w: *const World) Trick {
+    return .{ .state = w.model.play_state, .speed = w.model.play_speed, .reverse = w.model.play_reverse };
+}
+
+/// Undoes the trick play an application started since `was`; false if it started none.
+pub fn undoTrick(w: *World, was: Trick) bool {
+    const m = &w.model;
+    if (m.play_speed == null or std.meta.eql(trickPlay(w), was)) return false;
+    m.play_state = was.state;
+    m.play_speed = was.speed;
+    m.play_reverse = was.reverse;
+    if (w.eng) |e| {
+        const speed = was.speed orelse 1;
+        e.command(.{ .speed = if (was.reverse) -speed else speed });
+        if (was.state == PlayState.pause) e.command(.{ .pause = true });
+    }
+    return true;
+}
+
 pub const Result = struct {
     pub const succeeded = 1;
     pub const argument = 2;
@@ -2339,6 +2360,7 @@ pub fn defaultKey(w: *World, key: u8) void {
         0xCB => cycleTrack(w, .subtitle, true), // VK_CC
         0xCC => cycleTrack(w, .video, false), // VK_ANGLE
         0xCD => cycleTrack(w, .audio, false), // VK_AUDIO
+        0x25...0x28 => e.command(.{ .default_key = key }), // the arrows
         else => {},
     }
 }

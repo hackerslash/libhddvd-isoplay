@@ -77,6 +77,10 @@ pub const left: Key = 0x25;
 pub const up: Key = 0x26;
 pub const right: Key = 0x27;
 pub const down: Key = 0x28;
+
+pub fn isArrow(k: Key) bool {
+    return k >= left and k <= down;
+}
 pub const left_up: Key = 0x29;
 pub const right_up: Key = 0x2A;
 pub const left_down: Key = 0x2B;

@@ -48,6 +48,10 @@ pub const Out = union(enum) {
     step: i8,
     /// Standard Content: the angle (1-based) now playing.
     angle: u8,
+    /// An arrow key the disc made no use of.
+    key: u8,
+    /// An application refused a user seek.
+    seek_refused,
 };
 
 /// An audio or subtitle stream of what plays, for the host's track menu. `stream` is as `Out.audio_stream` and
@@ -540,7 +544,13 @@ pub const Session = struct {
         s.eng.post(.{ .play_state = if (on) .paused else .playing }) catch {};
     }
 
-    /// A user seek within the title (frames).
+    /// A host search can bypass stateful HDi navigation. Give applications the same veto as FF/FR.
+    pub fn userSeek(s: *Session, t: u64) void {
+        if (!s.has_apps) return s.seek(t);
+        s.post(.{ .user_seek = .{ .key = if (t < s.time) keys.fr else keys.ff, .time = t } });
+    }
+
+    /// Applies a seek within the title (frames), including authored jumps.
     pub fn seek(s: *Session, t: u64) void {
         const title = s.curTitle() orelse return;
         s.position(@min(t, title.duration));
@@ -582,6 +592,7 @@ pub const Session = struct {
     }
 
     pub fn post(s: *Session, ev: engine.Event) void {
+        if (!s.has_apps and ev == .key_down and keys.isArrow(ev.key_down)) return s.emit(.{ .key = ev.key_down });
         s.eng.post(ev) catch {};
     }
 
@@ -657,12 +668,17 @@ pub const Session = struct {
         for (e.outbox.items, 0..) |c, ci| switch (c) {
             .play_title => |i| if (i < s.pl.titles.len) s.startTitle(i, 0),
             .jump => |t| s.seek(t),
+            .user_seek => |j| {
+                const title: ?u16 = if (s.title) |i| @intCast(i) else null;
+                if (title == j.title) s.seek(j.time) else s.emit(.seek_refused);
+            },
             .jump_title => |j| {
                 if (j.title >= s.pl.titles.len) continue;
                 if (s.title == j.title and !s.stopped) s.seek(j.time) else s.startTitle(j.title, j.time);
             },
             .hold => |on| s.held = on,
-            .default_key => {},
+            .seek_refused => s.emit(.seek_refused),
+            .default_key => |k| s.emit(.{ .key = k }),
             .pause => |on| {
                 s.setPaused(on);
                 s.emit(.{ .pause = on });

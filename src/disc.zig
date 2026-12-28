@@ -105,6 +105,13 @@ pub const Disc = union(enum) {
         }
     }
 
+    pub fn userSeek(d: Disc, t: u64) void {
+        switch (d) {
+            .adv => |s| s.userSeek(t),
+            .std => |s| s.seek(t),
+        }
+    }
+
     pub fn playTitle(d: Disc, n: c_int, t: u64) void {
         switch (d) {
             inline else => |s| s.playTitle(n, t),
